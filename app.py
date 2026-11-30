@@ -1431,7 +1431,7 @@ with tab5:
             encoded_note = f"[META:{json.dumps(meta_payload)}] {human_summary}".strip()
             opp_clean = opponent.strip() if opponent.strip() else ("Wall" if match_type == "Wall Session" else "Practice")
 
-            new_record = dict(ALL_13_VARIABLE_MAP)
+            new_record = dict(ratings)
             _loc = locals()
             for _k, _cands in [
                 ("match_date", ("match_date", "session_date", "date_input", "m_date", "selected_date", "date")),
