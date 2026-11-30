@@ -34,7 +34,7 @@ st.set_page_config(page_title="CourtIQ Pro | Tennis Analytics, ML & Video Lab", 
 
 if st.session_state.get("save_toast_msg"):
     _msg = st.session_state.pop("save_toast_msg")
-    st.toast(_msg, icon="?")
+    st.toast(_msg, icon=":material/check_circle:")
     st.success(_msg)
 
 st.markdown("""<style>[data-testid="stTooltipIcon"], .stTooltipIcon { display: none !important; }</style>""", unsafe_allow_html=True)
@@ -1360,9 +1360,9 @@ with tab5:
 
             new_record = ALL_13_VARIABLE_MAP
             insert_match(new_record, valid_db_cols)
-            st.session_state["save_toast_msg"] = "? Session saved successfully to CourtIQ!"
-            st.toast("? Session saved successfully to CourtIQ!", icon="?")
-            st.success("? Session saved successfully to CourtIQ!")
+            st.session_state["save_toast_msg"] = "Session saved successfully to CourtIQ!"
+            st.toast("Session saved successfully to CourtIQ!", icon=":material/check_circle:")
+            st.success("Session saved successfully to CourtIQ!")
             st.success("Session saved permanently to Supabase! Available immediately on your phone and PC.")
             st.rerun()
 
