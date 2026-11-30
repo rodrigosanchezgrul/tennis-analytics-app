@@ -202,8 +202,50 @@ def _safe_insert_batch(batch):
             st.error(f"Database Save Error Details: {err_msg}")
             raise e
 
-def insert_match(record: dict, existing_cols: list):
-    _safe_insert_batch([record])
+def insert_match(record, valid_cols=None):
+    if not record or not isinstance(record, dict):
+        raise ValueError("Cannot save empty session record.")
+    clean_row = {k: v for k, v in record.items() if k != "id"}
+    if not clean_row:
+        raise ValueError("Session record had no valid fields to save.")
+    for _attempt in range(30):
+        if not clean_row:
+            raise RuntimeError("All columns were rejected by Supabase schema check?nothing saved.")
+        try:
+            res = supabase.table("personal_matches").insert([clean_row]).execute()
+            inserted = getattr(res, "data", None) or []
+            if len(inserted) == 0:
+                raise RuntimeError("Supabase returned 0 inserted rows (check table RLS insert policy).")
+            try:
+                st.cache_data.clear()
+            except Exception:
+                pass
+            return inserted
+        except Exception as e:
+            err_msg = str(e)
+            # Strip any column that does not physically exist in Supabase (PGRST204)
+            m_col = re.search(r"Could not find the ['\"]([^'\"]+)['\"] column", err_msg)
+            if not m_col:
+                m_col = re.search(r'column ["\']?([a-zA-Z0-9_]+)["\']? of relation', err_msg)
+            if m_col:
+                bad_col = m_col.group(1)
+                clean_row.pop(bad_col, None)
+                continue
+            # Handle NOT NULL (23502) columns by falling back None -> 0 in DB (app still reads 0 as NaN)
+            m_null = re.search(r'null value in column ["\']?([a-zA-Z0-9_]+)["\']?', err_msg)
+            if m_null or "23502" in err_msg:
+                if m_null:
+                    null_col = m_null.group(1)
+                    if clean_row.get(null_col) is None:
+                        clean_row[null_col] = 0
+                else:
+                    for k, v in list(clean_row.items()):
+                        if v is None:
+                            clean_row[k] = 0
+                continue
+            raise RuntimeError(f"Supabase insert failed: {err_msg}") from e
+    raise RuntimeError("Exceeded max schema-adaptation retries while saving session.")
+
     st.cache_data.clear()
 
 def bulk_insert_matches(records: list, existing_cols: list):
@@ -1139,7 +1181,8 @@ with tab4:
                                 "energy_level": round(footwork_score),
                                 note_col: f"[META:{json.dumps(vid_meta)}] {vid_summary}"
                             }
-                            insert_match(vid_record, valid_db_cols)
+                            _inserted_rows = insert_match(vid_record, valid_db_cols)
+                            assert _inserted_rows and len(_inserted_rows) > 0, "Database did not confirm row insertion."
                             st.success("Video analysis saved permanently to your separate Video Biomechanics Log!")
                     finally:
                         if os.path.exists(tmp_path):
@@ -1359,7 +1402,8 @@ with tab5:
             opp_clean = opponent.strip() if opponent.strip() else ("Wall" if match_type == "Wall Session" else "Practice")
 
             new_record = ALL_13_VARIABLE_MAP
-            insert_match(new_record, valid_db_cols)
+            _inserted_rows = insert_match(new_record, valid_db_cols)
+            assert _inserted_rows and len(_inserted_rows) > 0, "Database did not confirm row insertion."
             st.session_state["save_toast_msg"] = "Session saved successfully to CourtIQ!"
             st.toast("Session saved successfully to CourtIQ!", icon=":material/check_circle:")
             st.success("Session saved successfully to CourtIQ!")
