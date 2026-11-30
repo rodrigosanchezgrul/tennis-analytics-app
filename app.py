@@ -1431,27 +1431,21 @@ with tab5:
             encoded_note = f"[META:{json.dumps(meta_payload)}] {human_summary}".strip()
             opp_clean = opponent.strip() if opponent.strip() else ("Wall" if match_type == "Wall Session" else "Practice")
 
-            def _get_slider(_col, _lbl):
-                for _k in (f"slider_{_col}", f"slider_{_lbl}"):
-                    if _k in st.session_state:
-                        _v = st.session_state[_k]
-                        return None if _v in (None, "", "Not Rated", "N/A") else _v
-                return None
             new_record = {
-                "first_serve_rating": _get_slider("first_serve_rating", "1st Serve"),
-                "second_serve_rating": _get_slider("second_serve_rating", "2nd Serve"),
-                "serve_rating": _get_slider("first_serve_rating", "1st Serve"),
-                "forehand_rating": _get_slider("forehand_rating", "Forehand"),
-                "backhand_rating": _get_slider("backhand_rating", "Backhand"),
-                "fh_return_rating": _get_slider("fh_return_rating", "Forehand Return"),
-                "bh_return_rating": _get_slider("bh_return_rating", "Backhand Return"),
-                "fh_volley_rating": _get_slider("fh_volley_rating", "Forehand Volley"),
-                "bh_volley_rating": _get_slider("bh_volley_rating", "Backhand Volley"),
-                "overhead_rating": _get_slider("overhead_rating", "Overhead"),
-                "slice_rating": _get_slider("slice_rating", "Slice"),
-                "movement_rating": _get_slider("movement_rating", "Movement"),
-                "physical_energy": _get_slider("physical_energy", "Physical / Stamina"),
-                "mental_focus": _get_slider("mental_focus", "Mental Focus"),
+                "first_serve_rating": first_serve,
+                "second_serve_rating": second_serve,
+                "serve_rating": serve_rating,
+                "forehand_rating": fh_rating,
+                "backhand_rating": bh_rating,
+                "fh_return_rating": fh_return,
+                "bh_return_rating": bh_return,
+                "fh_volley_rating": fh_volley,
+                "bh_volley_rating": bh_volley,
+                "overhead_rating": overhead_rating,
+                "slice_rating": slice_rating,
+                "movement_rating": movement_rating,
+                "physical_energy": stamina_rating,
+                "mental_focus": mental_focus,
             }
             _loc = locals()
             for _k, _cands in [
