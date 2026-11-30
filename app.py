@@ -209,40 +209,47 @@ def insert_match(record, valid_cols=None):
     def _norm(k):
         return re.sub(r"[^a-z0-9]", "", str(k).lower())
     norm_rec = {_norm(k): v for k, v in record.items()}
-    def _pick(*keys, default=None):
+    def _pick(*keys, contains=(), exclude=(), default=None):
         for k in keys:
             if k in record and record[k] not in (None, ""):
                 return record[k]
             nk = _norm(k)
             if nk in norm_rec and norm_rec[nk] not in (None, ""):
                 return norm_rec[nk]
+        for nk, v in norm_rec.items():
+            if v in (None, ""):
+                continue
+            if any(c in nk for c in contains) and not any(e in nk for e in exclude):
+                return v
         return default
-    def _to_int(val, default=0):
+    def _to_rating(val):
         if val is None or val == "":
-            return default
+            return None
         try:
-            return int(round(float(val)))
+            n = int(round(float(val)))
+            return max(1, min(10, n)) if n > 0 else None
         except Exception:
-            return default
-    tags_val = _pick("tags", default=[])
+            return None
+    tags_val = _pick("tags", contains=("tag",), default=[])
     if isinstance(tags_val, str):
         tags_val = [t.strip() for t in tags_val.split(",") if t.strip()]
     elif not isinstance(tags_val, list):
         tags_val = []
+    raw_date = _pick("match_date", "date", "session_date", contains=("date", "fecha"), default=__import__("datetime").date.today())
     clean_row = {
-        "match_date": str(_pick("match_date", "date", "session_date", default=str(__import__("datetime").date.today()))),
-        "opponent_name": str(_pick("opponent_name", "opponent", "opponent_style", default="Unknown") or "Unknown"),
-        "match_type": str(_pick("match_type", "session_type", "type", default="Practice Match") or "Practice Match"),
-        "court_surface": str(_pick("court_surface", "surface", default="Hard") or "Hard"),
-        "result": str(_pick("result", default="N/A (Training)") or "N/A (Training)"),
-        "scoreline": _pick("scoreline", "score", default=None),
-        "serve_rating": max(1, min(10, _to_int(_pick("serve_rating", "serve", default=5), 5))),
-        "mental_focus": max(1, min(10, _to_int(_pick("mental_focus", "mental", "focus", default=5), 5))),
-        "physical_energy": max(1, min(10, _to_int(_pick("physical_energy", "energy", "energy_level", "physical", default=5), 5))),
-        "first_serve_pct": _pick("first_serve_pct", default=None),
-        "double_faults": _pick("double_faults", default=None),
+        "match_date": str(raw_date)[:10],
+        "opponent_name": str(_pick("opponent_name", "opponent", contains=("opp", "rival", "partner"), exclude=("style",), default="Unknown") or "Unknown"),
+        "match_type": str(_pick("match_type", "session_type", "type", contains=("type",), default="Practice Match") or "Practice Match"),
+        "court_surface": str(_pick("court_surface", "surface", contains=("surface",), default="Hard") or "Hard"),
+        "result": str(_pick("result", contains=("result", "outcome"), default="N/A (Training)") or "N/A (Training)"),
+        "scoreline": _pick("scoreline", "score", contains=("score",), default=None),
+        "serve_rating": _to_rating(_pick("serve_rating", "serve", contains=("serve",), exclude=("first", "pct", "fault"), default=None)),
+        "mental_focus": _to_rating(_pick("mental_focus", "mental", "focus", contains=("mental", "focus"), default=None)),
+        "physical_energy": _to_rating(_pick("physical_energy", "energy", "physical", contains=("energy", "phys"), default=None)),
+        "first_serve_pct": _pick("first_serve_pct", contains=("firstserve",), default=None),
+        "double_faults": _pick("double_faults", contains=("doublefault", "fault"), default=None),
         "tags": tags_val,
-        "tactical_note": _pick("tactical_note", "notes", "note", default=""),
+        "tactical_note": _pick("tactical_note", "notes", "note", contains=("note", "comment"), default=""),
     }
     try:
         res = supabase.table("personal_matches").insert([clean_row]).execute()
@@ -257,7 +264,7 @@ def insert_match(record, valid_cols=None):
         return inserted
     except Exception as e:
         st.error(f"Supabase Insert Rejected: {e}")
-        st.json({"sent_payload": clean_row})
+        st.json({"sent_payload": clean_row, "form_keys": list(record.keys())})
         st.stop()
 
 def bulk_insert_matches(records: list, existing_cols: list):
