@@ -1431,7 +1431,22 @@ with tab5:
             encoded_note = f"[META:{json.dumps(meta_payload)}] {human_summary}".strip()
             opp_clean = opponent.strip() if opponent.strip() else ("Wall" if match_type == "Wall Session" else "Practice")
 
-            new_record = dict(ratings)
+            new_record = {
+                "first_serve_rating": None if r_s1 == "Not Rated" else r_s1,
+                "second_serve_rating": None if r_s2 == "Not Rated" else r_s2,
+                "serve_rating": None if r_s1 == "Not Rated" else r_s1,
+                "forehand_rating": None if r_fh == "Not Rated" else r_fh,
+                "backhand_rating": None if r_bh == "Not Rated" else r_bh,
+                "fh_return_rating": None if r_fhr == "Not Rated" else r_fhr,
+                "bh_return_rating": None if r_bhr == "Not Rated" else r_bhr,
+                "fh_volley_rating": None if r_fhv == "Not Rated" else r_fhv,
+                "bh_volley_rating": None if r_bhv == "Not Rated" else r_bhv,
+                "overhead_rating": None if r_ov == "Not Rated" else r_ov,
+                "slice_rating": None if r_sl == "Not Rated" else r_sl,
+                "movement_rating": None if r_mv == "Not Rated" else r_mv,
+                "physical_energy": None if r_ph == "Not Rated" else r_ph,
+                "mental_focus": None if r_mn == "Not Rated" else r_mn,
+            }
             _loc = locals()
             for _k, _cands in [
                 ("match_date", ("match_date", "session_date", "date_input", "m_date", "selected_date", "date")),
