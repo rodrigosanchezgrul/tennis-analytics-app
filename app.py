@@ -1326,6 +1326,9 @@ with tab5:
             placeholder="Specific adjustments, footwork cues, or drills for next session..."
         )
         tactical_note = f"GOOD: {what_did_good.strip()} | IMPROVE: {what_to_improve.strip()}".strip(" |")
+        what_worked = what_did_good
+        next_focus = what_to_improve
+        match_flow = pressure_flow
 
         submitted = st.form_submit_button("Save Detailed Session", use_container_width=True)
         if submitted:
