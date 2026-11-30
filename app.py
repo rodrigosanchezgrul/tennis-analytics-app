@@ -1420,7 +1420,22 @@ with tab5:
             encoded_note = f"[META:{json.dumps(meta_payload)}] {human_summary}".strip()
             opp_clean = opponent.strip() if opponent.strip() else ("Wall" if match_type == "Wall Session" else "Practice")
 
-            new_record = ALL_13_VARIABLE_MAP
+            new_record = dict(ALL_13_VARIABLE_MAP)
+            _loc = locals()
+            for _k, _cands in [
+                ("match_date", ("match_date", "session_date", "date_input", "m_date", "selected_date", "date")),
+                ("opponent_name", ("opp_clean", "opponent_name", "opponent")),
+                ("match_type", ("match_type", "session_type")),
+                ("court_surface", ("court_surface", "surface")),
+                ("result", ("result", "match_result", "outcome")),
+                ("scoreline", ("scoreline", "score")),
+                ("tactical_note", ("tactical_note", "notes", "note", "session_notes")),
+                ("tags", ("tags", "selected_tags")),
+            ]:
+                for _c in _cands:
+                    if _c in _loc and _loc[_c] not in (None, ""):
+                        new_record[_k] = _loc[_c]
+                        break
             _inserted_rows = insert_match(new_record, valid_db_cols)
             assert _inserted_rows and len(_inserted_rows) > 0, "Database did not confirm row insertion."
             st.session_state["save_toast_msg"] = "Session saved successfully to CourtIQ!"
