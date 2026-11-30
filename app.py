@@ -1329,6 +1329,9 @@ with tab5:
         what_worked = what_did_good
         next_focus = what_to_improve
         what_to_adjust = what_to_improve
+        pressure = pressure_flow
+        main_weapon = best_skill
+        main_leak = weakest_skill
         match_flow = pressure_flow
 
         submitted = st.form_submit_button("Save Detailed Session", use_container_width=True)
