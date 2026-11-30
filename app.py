@@ -157,39 +157,41 @@ def get_table_columns(existing_cols: list):
         pass
     return ["match_date", "opponent_name", "match_type", "surface", "result", "score", "serve_rating", "mental_focus", "energy_level", "tactical_note", "tactical_notes", "notes"]
 
-def _safe_insert_batch(records: list):
-    """Automatically strips any column rejected by PostgREST PGRST204 and packs it into META JSON."""
-    if not records:
+def _safe_insert_batch(batch):
+    if not batch:
         return
-    batch = []
-    for r in records:
-        rec = r.copy()
-        opp_val = str(rec.get("opponent_name") or rec.get("opponent") or "Unknown").strip()
-        if not opp_val or opp_val.lower() == "nan":
-            opp_val = "Unknown"
-        rec["opponent_name"] = opp_val
-        rec["opponent"] = opp_val
-        batch.append({k: v for k, v in rec.items() if v is not None})
-
-    for _ in range(15):
+    clean_batch = [dict(row) for row in batch]
+    for _attempt in range(25):
         try:
-            supabase.table("personal_matches").insert(batch).execute()
+            supabase.table("personal_matches").insert(clean_batch).execute()
             return
         except Exception as e:
-            err_str = str(e)
-            m = re.search(r"Could not find the '([^']+)' column", err_str)
-            if m:
-                bad_col = m.group(1)
-                for rec in batch:
-                    if bad_col in rec:
-                        val = rec.pop(bad_col)
-                        # Preserve the stripped column's value inside META JSON so nothing is lost
-                        n_key = next((c for c in ["tactical_note", "tactical_notes", "notes", "note", "reflection", "comments"] if c in rec), None)
-                        if n_key:
-                            meta, body = parse_rich_note(rec[n_key])
-                            meta[bad_col] = val
-                            rec[n_key] = f"[META:{json.dumps(meta)}] {body}".strip()
+            err_msg = str(e)
+            # 1. Strip any column that does not physically exist in Supabase schema (PGRST204)
+            m_col = re.search(r"Could not find the ['\"]([^'\"]+)['\"] column", err_msg)
+            if not m_col:
+                m_col = re.search(r'column ["\']?([a-zA-Z0-9_]+)["\']? of relation', err_msg)
+            if m_col:
+                bad_col = m_col.group(1)
+                for row in clean_batch:
+                    row.pop(bad_col, None)
                 continue
+            # 2. If Supabase enforces NOT NULL (23502) on an untrained (None) rating column, fallback to 0 in DB
+            #    (app.py still treats 0 as NaN on load so averages remain 100% unbiased!)
+            m_null = re.search(r'null value in column ["\']?([a-zA-Z0-9_]+)["\']?', err_msg)
+            if m_null or "23502" in err_msg:
+                if m_null:
+                    null_col = m_null.group(1)
+                    for row in clean_batch:
+                        if row.get(null_col) is None:
+                            row[null_col] = 0
+                else:
+                    for row in clean_batch:
+                        for k, v in list(row.items()):
+                            if v is None:
+                                row[k] = 0
+                continue
+            st.error(f"Database Save Error Details: {err_msg}")
             raise e
 
 def insert_match(record: dict, existing_cols: list):
