@@ -1364,6 +1364,7 @@ with tab5:
 
         base_pressures = [
             "Standard Flow",
+            "Routine Practice",
             "0-30 / 15-40 Deficit",
             "Break Point Won",
             "Break Point Lost",
