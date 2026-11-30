@@ -118,6 +118,9 @@ def load_data():
         for col in meta_df.columns:
             if col not in df.columns:
                 df[col] = meta_df[col].values
+            else:
+                _meta_s = pd.Series(meta_df[col].values, index=df.index)
+                df[col] = df[col].where(df[col].notna() & (df[col].astype(str).str.strip() != ""), _meta_s)
 
     if "ankle_weights" not in df.columns:
         df["ankle_weights"] = "No"
@@ -1419,7 +1422,32 @@ with tab5:
 
         submitted = st.form_submit_button("Save Detailed Session", use_container_width=True)
         if submitted:
-            meta_payload = ALL_13_VARIABLE_MAP
+            meta_payload = {
+                "opp_style": opp_style,
+                "pressure_flow": pressure_flow,
+                "match_flow": pressure_flow,
+                "physical_state": physical_state,
+                "ankle_weights": ankle_weights,
+                "best_skill": best_skill,
+                "weakest_skill": weakest_skill,
+                "main_problem": main_problem,
+                "what_did_good": what_did_good.strip(),
+                "what_to_improve": what_to_improve.strip(),
+                "first_serve_rating": first_serve,
+                "second_serve_rating": second_serve,
+                "serve_rating": serve_rating,
+                "forehand_rating": fh_rating,
+                "backhand_rating": bh_rating,
+                "fh_return_rating": fh_return,
+                "bh_return_rating": bh_return,
+                "fh_volley_rating": fh_volley,
+                "bh_volley_rating": bh_volley,
+                "overhead_rating": overhead_rating,
+                "slice_rating": slice_rating,
+                "movement_rating": movement_rating,
+                "physical_energy": stamina_rating,
+                "mental_focus": mental_focus,
+            }
             narrative_parts = []
             if what_worked.strip():
                 narrative_parts.append(f"Worked: {what_worked.strip()}")
@@ -1455,7 +1483,7 @@ with tab5:
                 ("court_surface", ("court_surface", "surface")),
                 ("result", ("result", "match_result", "outcome")),
                 ("scoreline", ("scoreline", "score")),
-                ("tactical_note", ("tactical_note", "notes", "note", "session_notes")),
+                ("tactical_note", ("encoded_note", "tactical_note", "notes", "note", "session_notes")),
                 ("tags", ("tags", "selected_tags")),
             ]:
                 for _c in _cands:
@@ -1464,6 +1492,7 @@ with tab5:
                         break
             _inserted_rows = insert_match(new_record, valid_db_cols)
             assert _inserted_rows and len(_inserted_rows) > 0, "Database did not confirm row insertion."
+            st.cache_data.clear()
             st.session_state["save_toast_msg"] = "Session saved successfully to CourtIQ!"
             st.toast("Session saved successfully to CourtIQ!", icon=":material/check_circle:")
             st.success("Session saved successfully to CourtIQ!")
