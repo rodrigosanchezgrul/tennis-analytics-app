@@ -1431,21 +1431,27 @@ with tab5:
             encoded_note = f"[META:{json.dumps(meta_payload)}] {human_summary}".strip()
             opp_clean = opponent.strip() if opponent.strip() else ("Wall" if match_type == "Wall Session" else "Practice")
 
+            def _get_slider(_col, _lbl):
+                for _k in (f"slider_{_col}", f"slider_{_lbl}"):
+                    if _k in st.session_state:
+                        _v = st.session_state[_k]
+                        return None if _v in (None, "", "Not Rated", "N/A") else _v
+                return None
             new_record = {
-                "first_serve_rating": None if r_s1 == "Not Rated" else r_s1,
-                "second_serve_rating": None if r_s2 == "Not Rated" else r_s2,
-                "serve_rating": None if r_s1 == "Not Rated" else r_s1,
-                "forehand_rating": None if r_fh == "Not Rated" else r_fh,
-                "backhand_rating": None if r_bh == "Not Rated" else r_bh,
-                "fh_return_rating": None if r_fhr == "Not Rated" else r_fhr,
-                "bh_return_rating": None if r_bhr == "Not Rated" else r_bhr,
-                "fh_volley_rating": None if r_fhv == "Not Rated" else r_fhv,
-                "bh_volley_rating": None if r_bhv == "Not Rated" else r_bhv,
-                "overhead_rating": None if r_ov == "Not Rated" else r_ov,
-                "slice_rating": None if r_sl == "Not Rated" else r_sl,
-                "movement_rating": None if r_mv == "Not Rated" else r_mv,
-                "physical_energy": None if r_ph == "Not Rated" else r_ph,
-                "mental_focus": None if r_mn == "Not Rated" else r_mn,
+                "first_serve_rating": _get_slider("first_serve_rating", "1st Serve"),
+                "second_serve_rating": _get_slider("second_serve_rating", "2nd Serve"),
+                "serve_rating": _get_slider("first_serve_rating", "1st Serve"),
+                "forehand_rating": _get_slider("forehand_rating", "Forehand"),
+                "backhand_rating": _get_slider("backhand_rating", "Backhand"),
+                "fh_return_rating": _get_slider("fh_return_rating", "Forehand Return"),
+                "bh_return_rating": _get_slider("bh_return_rating", "Backhand Return"),
+                "fh_volley_rating": _get_slider("fh_volley_rating", "Forehand Volley"),
+                "bh_volley_rating": _get_slider("bh_volley_rating", "Backhand Volley"),
+                "overhead_rating": _get_slider("overhead_rating", "Overhead"),
+                "slice_rating": _get_slider("slice_rating", "Slice"),
+                "movement_rating": _get_slider("movement_rating", "Movement"),
+                "physical_energy": _get_slider("physical_energy", "Physical / Stamina"),
+                "mental_focus": _get_slider("mental_focus", "Mental Focus"),
             }
             _loc = locals()
             for _k, _cands in [
