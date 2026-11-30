@@ -230,7 +230,7 @@ def insert_match(record, valid_cols=None):
     elif not isinstance(tags_val, list):
         tags_val = []
     clean_row = {
-        "match_date": str(_pick("match_date", "date", "session_date", default=str(datetime.date.today()))),
+        "match_date": str(_pick("match_date", "date", "session_date", default=str(__import__("datetime").date.today()))),
         "opponent_name": str(_pick("opponent_name", "opponent", "opponent_style", default="Unknown") or "Unknown"),
         "match_type": str(_pick("match_type", "session_type", "type", default="Practice Match") or "Practice Match"),
         "court_surface": str(_pick("court_surface", "surface", default="Hard") or "Hard"),
