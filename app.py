@@ -31,6 +31,12 @@ except ImportError:
 # --- PAGE CONFIG ---
 st.set_page_config(page_title="CourtIQ Pro | Tennis Analytics, ML & Video Lab", page_icon="🎾", layout="wide")
 
+
+if st.session_state.get("save_toast_msg"):
+    _msg = st.session_state.pop("save_toast_msg")
+    st.toast(_msg, icon="?")
+    st.success(_msg)
+
 st.markdown("""<style>[data-testid="stTooltipIcon"], .stTooltipIcon { display: none !important; }</style>""", unsafe_allow_html=True)
 # --- CUSTOM STYLING (HIGH-CONTRAST READABILITY IN BOTH LIGHT & DARK MODE) ---
 st.markdown("""
@@ -163,8 +169,10 @@ def _safe_insert_batch(batch):
     clean_batch = [dict(row) for row in batch]
     for _attempt in range(25):
         try:
-            supabase.table("personal_matches").insert(clean_batch).execute()
-            return
+            res = supabase.table("personal_matches").insert(clean_batch).execute()
+            if not getattr(res, "data", None):
+                raise RuntimeError("Supabase insert returned empty data (check RLS policy or required columns).")
+            return res.data
         except Exception as e:
             err_msg = str(e)
             # 1. Strip any column that does not physically exist in Supabase schema (PGRST204)
@@ -1352,6 +1360,9 @@ with tab5:
 
             new_record = ALL_13_VARIABLE_MAP
             insert_match(new_record, valid_db_cols)
+            st.session_state["save_toast_msg"] = "? Session saved successfully to CourtIQ!"
+            st.toast("? Session saved successfully to CourtIQ!", icon="?")
+            st.success("? Session saved successfully to CourtIQ!")
             st.success("Session saved permanently to Supabase! Available immediately on your phone and PC.")
             st.rerun()
 
