@@ -227,12 +227,19 @@ def insert_match(record, valid_cols=None):
                 continue
             target_col = k if k in live_cols else norm_to_live.get(_norm(k))
             if target_col:
-                # Match existing Supabase column data type when sample value is available
                 ex_val = sample_row.get(target_col)
-                if isinstance(ex_val, bool) and not isinstance(v, bool) and v is not None:
-                    v = str(v).strip().lower() in ("true", "1", "yes", "y", "on")
-                elif isinstance(ex_val, int) and not isinstance(ex_val, bool) and isinstance(v, float):
-                    v = int(round(v))
+                if isinstance(ex_val, bool) and v is not None:
+                    v = v if isinstance(v, bool) else str(v).strip().lower() in ("true", "1", "yes", "y", "on")
+                elif isinstance(ex_val, int) and not isinstance(ex_val, bool) and v is not None:
+                    try:
+                        v = int(round(float(v)))
+                    except Exception:
+                        v = 0
+                elif isinstance(ex_val, float) and v is not None:
+                    try:
+                        v = float(v)
+                    except Exception:
+                        v = None
                 elif isinstance(ex_val, str) and v is not None and not isinstance(v, str):
                     v = str(v)
                 mapped_row[target_col] = v
@@ -242,9 +249,10 @@ def insert_match(record, valid_cols=None):
     if not clean_row:
         st.error(f"Key mismatch: record keys={list(record.keys())} vs live Supabase cols={live_cols}")
         st.stop()
-    for _attempt in range(30):
+    last_err = ""
+    for _attempt in range(15):
         if not clean_row:
-            st.error(f"All columns rejected by Supabase. Live cols={live_cols}")
+            st.error(f"All columns rejected by Supabase. Last error: {last_err}")
             st.stop()
         try:
             res = supabase.table("personal_matches").insert([clean_row]).execute()
@@ -259,6 +267,7 @@ def insert_match(record, valid_cols=None):
             return inserted
         except Exception as e:
             err_msg = str(e)
+            last_err = err_msg
             m_col = re.search(r"Could not find the ['\"]([^'\"]+)['\"] column", err_msg)
             if not m_col:
                 m_col = re.search(r'column ["\']?([a-zA-Z0-9_]+)["\']? of relation', err_msg)
@@ -276,16 +285,11 @@ def insert_match(record, valid_cols=None):
                         if v is None:
                             clean_row[k] = 0
                 continue
-            # Handle invalid input syntax for integer/numeric columns (22P02)
-            if "22P02" in err_msg:
-                for k, v in list(clean_row.items()):
-                    if isinstance(v, float) and v.is_integer():
-                        clean_row[k] = int(v)
-                continue
             st.error(f"Supabase Insert Rejected: {err_msg}")
             st.json({"sent_payload": clean_row, "sample_db_row": sample_row})
             st.stop()
-    st.error("Exceeded max retries while saving session.")
+    st.error(f"Exceeded max retries while saving session. Last error: {last_err}")
+    st.json({"sent_payload": clean_row, "sample_db_row": sample_row})
     st.stop()
 
 def bulk_insert_matches(records: list, existing_cols: list):
