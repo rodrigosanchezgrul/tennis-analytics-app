@@ -206,91 +206,59 @@ def insert_match(record, valid_cols=None):
     if not record or not isinstance(record, dict):
         st.error("Cannot save empty session record.")
         st.stop()
-    sample_row = {}
-    live_cols = []
-    try:
-        sample = supabase.table("personal_matches").select("*").limit(1).execute()
-        if getattr(sample, "data", None) and len(sample.data) > 0:
-            sample_row = sample.data[0]
-            live_cols = [c for c in sample_row.keys() if c != "id"]
-    except Exception:
-        pass
-    if not live_cols and valid_cols:
-        live_cols = [c for c in valid_cols if c != "id"]
     def _norm(k):
         return re.sub(r"[^a-z0-9]", "", str(k).lower())
-    if live_cols:
-        norm_to_live = {_norm(c): c for c in live_cols}
-        mapped_row = {}
-        for k, v in record.items():
-            if k == "id":
-                continue
-            target_col = k if k in live_cols else norm_to_live.get(_norm(k))
-            if target_col:
-                ex_val = sample_row.get(target_col)
-                if isinstance(ex_val, bool) and v is not None:
-                    v = v if isinstance(v, bool) else str(v).strip().lower() in ("true", "1", "yes", "y", "on")
-                elif isinstance(ex_val, int) and not isinstance(ex_val, bool) and v is not None:
-                    try:
-                        v = int(round(float(v)))
-                    except Exception:
-                        v = 0
-                elif isinstance(ex_val, float) and v is not None:
-                    try:
-                        v = float(v)
-                    except Exception:
-                        v = None
-                elif isinstance(ex_val, str) and v is not None and not isinstance(v, str):
-                    v = str(v)
-                mapped_row[target_col] = v
-        clean_row = mapped_row
-    else:
-        clean_row = {k: v for k, v in record.items() if k != "id"}
-    if not clean_row:
-        st.error(f"Key mismatch: record keys={list(record.keys())} vs live Supabase cols={live_cols}")
-        st.stop()
-    last_err = ""
-    for _attempt in range(15):
-        if not clean_row:
-            st.error(f"All columns rejected by Supabase. Last error: {last_err}")
+    norm_rec = {_norm(k): v for k, v in record.items()}
+    def _pick(*keys, default=None):
+        for k in keys:
+            if k in record and record[k] not in (None, ""):
+                return record[k]
+            nk = _norm(k)
+            if nk in norm_rec and norm_rec[nk] not in (None, ""):
+                return norm_rec[nk]
+        return default
+    def _to_int(val, default=0):
+        if val is None or val == "":
+            return default
+        try:
+            return int(round(float(val)))
+        except Exception:
+            return default
+    tags_val = _pick("tags", default=[])
+    if isinstance(tags_val, str):
+        tags_val = [t.strip() for t in tags_val.split(",") if t.strip()]
+    elif not isinstance(tags_val, list):
+        tags_val = []
+    clean_row = {
+        "match_date": str(_pick("match_date", "date", "session_date", default=str(datetime.date.today()))),
+        "opponent_name": str(_pick("opponent_name", "opponent", "opponent_style", default="Unknown") or "Unknown"),
+        "match_type": str(_pick("match_type", "session_type", "type", default="Practice Match") or "Practice Match"),
+        "court_surface": str(_pick("court_surface", "surface", default="Hard") or "Hard"),
+        "result": str(_pick("result", default="N/A (Training)") or "N/A (Training)"),
+        "scoreline": _pick("scoreline", "score", default=None),
+        "serve_rating": _to_int(_pick("serve_rating", "serve", default=0), 0),
+        "mental_focus": _to_int(_pick("mental_focus", "mental", "focus", default=0), 0),
+        "physical_energy": _to_int(_pick("physical_energy", "energy", "energy_level", "physical", default=0), 0),
+        "first_serve_pct": _pick("first_serve_pct", default=None),
+        "double_faults": _pick("double_faults", default=None),
+        "tags": tags_val,
+        "tactical_note": _pick("tactical_note", "notes", "note", default=""),
+    }
+    try:
+        res = supabase.table("personal_matches").insert([clean_row]).execute()
+        inserted = getattr(res, "data", None) or []
+        if len(inserted) == 0:
+            st.error("Supabase returned 0 inserted rows (check table RLS insert policy).")
             st.stop()
         try:
-            res = supabase.table("personal_matches").insert([clean_row]).execute()
-            inserted = getattr(res, "data", None) or []
-            if len(inserted) == 0:
-                st.error("Supabase returned 0 inserted rows (check table RLS insert policy).")
-                st.stop()
-            try:
-                st.cache_data.clear()
-            except Exception:
-                pass
-            return inserted
-        except Exception as e:
-            err_msg = str(e)
-            last_err = err_msg
-            m_col = re.search(r"Could not find the ['\"]([^'\"]+)['\"] column", err_msg)
-            if not m_col:
-                m_col = re.search(r'column ["\']?([a-zA-Z0-9_]+)["\']? of relation', err_msg)
-            if m_col:
-                clean_row.pop(m_col.group(1), None)
-                continue
-            m_null = re.search(r'null value in column ["\']?([a-zA-Z0-9_]+)["\']?', err_msg)
-            if m_null or "23502" in err_msg:
-                if m_null:
-                    null_col = m_null.group(1)
-                    if clean_row.get(null_col) is None:
-                        clean_row[null_col] = 0
-                else:
-                    for k, v in list(clean_row.items()):
-                        if v is None:
-                            clean_row[k] = 0
-                continue
-            st.error(f"Supabase Insert Rejected: {err_msg}")
-            st.json({"sent_payload": clean_row, "sample_db_row": sample_row})
-            st.stop()
-    st.error(f"Exceeded max retries while saving session. Last error: {last_err}")
-    st.json({"sent_payload": clean_row, "sample_db_row": sample_row})
-    st.stop()
+            st.cache_data.clear()
+        except Exception:
+            pass
+        return inserted
+    except Exception as e:
+        st.error(f"Supabase Insert Rejected: {e}")
+        st.json({"sent_payload": clean_row})
+        st.stop()
 
 def bulk_insert_matches(records: list, existing_cols: list):
     _safe_insert_batch(records)
