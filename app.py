@@ -106,6 +106,11 @@ def load_data():
     elif "opponent" in df.columns and "opponent_name" not in df.columns:
         df["opponent_name"] = df["opponent"].fillna("Unknown")
 
+    if "court_surface" in df.columns and "surface" not in df.columns:
+        df["surface"] = df["court_surface"].fillna("Hard")
+    elif "surface" in df.columns and "court_surface" not in df.columns:
+        df["court_surface"] = df["surface"].fillna("Hard")
+
     if "match_date" in df.columns:
         df["match_date"] = pd.to_datetime(df["match_date"], errors="coerce")
         df = df.sort_values(by="match_date", ascending=False)
@@ -422,10 +427,10 @@ note_col = next((c for c in ["tactical_note", "tactical_notes", "notes", "note",
 # GRANULAR 11-STROKE SCHEMA & UNIFIED EXTRACTOR
 # ==========================================
 GRANULAR_STROKES = [
-    ("1st Serve", "first_serve", ["first_serve", "1st Serve", "First Serve", "1st_serve"], "#2980b9"),
-    ("2nd Serve", "second_serve", ["second_serve", "2nd Serve", "Second Serve", "2nd_serve"], "#5dade2"),
-    ("Forehand", "fh_rating", ["fh_rating", "Forehand", "Forehand Quality", "forehand"], "#2ecc71"),
-    ("Backhand", "bh_rating", ["bh_rating", "Backhand", "Backhand Quality", "backhand"], "#e67e22"),
+    ("1st Serve", "first_serve", ["first_serve", "first_serve_rating", "1st Serve", "First Serve", "1st_serve"], "#2980b9"),
+    ("2nd Serve", "second_serve", ["second_serve", "second_serve_rating", "2nd Serve", "Second Serve", "2nd_serve"], "#5dade2"),
+    ("Forehand", "fh_rating", ["fh_rating", "forehand_rating", "Forehand", "Forehand Quality", "forehand"], "#2ecc71"),
+    ("Backhand", "bh_rating", ["bh_rating", "backhand_rating", "Backhand", "Backhand Quality", "backhand"], "#e67e22"),
     ("Forehand Return", "fh_return", ["fh_return", "Forehand Return", "Forehand Return Quality", "fh_return_rating"], "#8e44ad"),
     ("Backhand Return", "bh_return", ["bh_return", "Backhand Return", "Backhand Return Quality", "bh_return_rating"], "#bb8fce"),
     ("Forehand Volley", "fh_volley", ["fh_volley", "Forehand Volley", "FH Volley", "fh_volley_rating"], "#16a085"),
