@@ -270,21 +270,15 @@ def insert_match(record, valid_cols=None):
         "tags": tags_val,
         "tactical_note": _pick("tactical_note", "notes", "note", contains=("note", "comment"), default=""),
     }
+    res = supabase.table("personal_matches").insert([clean_row]).execute()
+    inserted = getattr(res, "data", None) or []
+    if len(inserted) == 0:
+        raise RuntimeError("Supabase returned 0 inserted rows (check table RLS insert policy or required columns).")
     try:
-        res = supabase.table("personal_matches").insert([clean_row]).execute()
-        inserted = getattr(res, "data", None) or []
-        if len(inserted) == 0:
-            st.error("Supabase returned 0 inserted rows (check table RLS insert policy).")
-            st.stop()
-        try:
-            st.cache_data.clear()
-        except Exception:
-            pass
-        return inserted
-    except Exception as e:
-        st.error(f"Supabase Insert Rejected: {e}")
-        st.json({"sent_payload": clean_row, "form_keys": list(record.keys())})
-        st.stop()
+        st.cache_data.clear()
+    except Exception:
+        pass
+    return inserted
 
 def bulk_insert_matches(records: list, existing_cols: list):
     _safe_insert_batch(records)
@@ -550,8 +544,8 @@ with tab1:
         def get_axis_series(col_name):
             if col_name in df.columns and df[col_name].notna().any():
                 s = pd.to_numeric(df[col_name], errors="coerce")
-                return s.fillna(row_baseline)
-            return row_baseline.copy()
+                return s.fillna(0.0)
+            return pd.Series(0.0, index=df.index)
 
         radar_df = pd.DataFrame(index=df.index)
         radar_df["Serve Quality"] = get_axis_series("serve_rating")
@@ -1245,7 +1239,7 @@ with tab4:
 # ==========================================
 with tab5:
     st.subheader("Log a Detailed Match, Drill, or Wall Session")
-    with st.form("log_session_form", clear_on_submit=True):
+    with st.form("log_session_form", clear_on_submit=False):
         c1, c2, c3 = st.columns(3)
         session_date = c1.date_input("Date", value=date.today())
         match_type = c2.selectbox(
@@ -1261,22 +1255,18 @@ with tab5:
 
         st.markdown("---")
         st.markdown("**Opponent Style & Your Pre-Match Conditioning**")
-        ctx1, ctx2, ctx3, ctx4 = st.columns(4)
+        ctx1, ctx2, ctx3 = st.columns(3)
         opp_style = ctx1.selectbox(
             "Opponent's Style (or Practice Drill Theme)",
             ["All-Court", "Aggressive Baseliner", "Counterpuncher / Pusher", "Big Server", "Net Rusher / S&V", "Lefty / Unorthodox", "Solo Wall / Footwork"]
         )
-        pressure = ctx2.selectbox(
-            "Match Flow / Pressure",
-            ["Competitive / Close Sets", "Tiebreak / 3rd Set Decider", "Dominant Control", "Played From Behind", "Routine Practice"]
+        opp_grade = ctx2.selectbox(
+            "Opponent Grade (1-5)",
+            ["N/A (Solo / Wall)", "1 - Beginner / Easy", "2 - Recreational", "3 - Club Competitive", "4 - Strong / Advanced", "5 - Tournament / Elite"]
         )
-        physical_state = ctx3.selectbox(
-            "Your Physical Readiness (Pre-Session)",
-            ["Fresh & Explosive", "Normal", "Heavy Legs / Fatigued", "Sore / Tight"]
-        )
-        ankle_weights = ctx4.selectbox(
+        ankle_weights = ctx3.selectbox(
             "Did You Train with Ankle Weights?",
-            ["No", "Yes — Light (0.5–1 kg)", "Yes — Heavy (1.5+ kg)"]
+            ["No", "Yes - Light (0.5-1 kg)", "Yes - Heavy (1.5+ kg)"]
         )
 
         st.markdown("---")
@@ -1432,7 +1422,7 @@ with tab5:
                 "opp_style": opp_style,
                 "pressure_flow": pressure_flow,
                 "match_flow": pressure_flow,
-                "physical_state": physical_state,
+                "opp_grade": opp_grade,
                 "ankle_weights": ankle_weights,
                 "best_skill": best_skill,
                 "weakest_skill": weakest_skill,
@@ -1496,20 +1486,100 @@ with tab5:
                     if _c in _loc and _loc[_c] not in (None, ""):
                         new_record[_k] = _loc[_c]
                         break
-            _inserted_rows = insert_match(new_record, valid_db_cols)
-            assert _inserted_rows and len(_inserted_rows) > 0, "Database did not confirm row insertion."
-            st.cache_data.clear()
-            st.session_state["save_toast_msg"] = "Session saved successfully to CourtIQ!"
-            st.toast("Session saved successfully to CourtIQ!", icon=":material/check_circle:")
-            st.success("Session saved successfully to CourtIQ!")
-            st.success("Session saved permanently to Supabase! Available immediately on your phone and PC.")
+            if opp_grade != "N/A (Solo / Wall)":
+                new_record["opponent_grade"] = opp_grade
+            try:
+                _inserted_rows = insert_match(new_record, valid_db_cols)
+                if not _inserted_rows:
+                    raise RuntimeError("Database returned empty response - row was NOT saved.")
+                _new_id = _inserted_rows[0].get("id", "?")
+                st.cache_data.clear()
+                st.session_state["last_saved_banner"] = f"Saved, row #{_new_id}!"
+                st.session_state["last_save_error"] = None
+                st.rerun()
+            except Exception as _save_err:
+                st.session_state["last_saved_banner"] = None
+                st.session_state["last_save_error"] = str(_save_err)
+    if st.session_state.get("last_saved_banner"):
+        st.success(st.session_state["last_saved_banner"])
+    if st.session_state.get("last_save_error"):
+        st.error(f"Save Failed - Exact Reason: {st.session_state['last_save_error']}")
+        if st.button("Try Again (Your Form Data Is Preserved Above)", key="retry_save_btn"):
+            st.session_state["last_save_error"] = None
             st.rerun()
 
 # ==========================================
 # TAB 6: DATABASE RESET, INTERACTIVE CSV MAPPER & FULL EXPORT
 # ==========================================
 with tab6:
-    st.subheader("🧹 Step 1: Clear Old / Duplicate Data (Optional Reset)")
+    st.subheader("Inspect, Edit, or Delete Individual Sessions")
+    if not df.empty:
+        _sorted_sessions = df.sort_values(by="match_date", ascending=False).copy()
+        _id_list = _sorted_sessions["id"].tolist() if "id" in _sorted_sessions.columns else list(_sorted_sessions.index)
+        def _fmt_row(rid):
+            r = _sorted_sessions[_sorted_sessions["id"] == rid].iloc[0] if "id" in _sorted_sessions.columns else _sorted_sessions.loc[rid]
+            return f"Row #{rid} - {str(r.get('match_date', ''))[:10]} | {r.get('opponent_name', r.get('opponent', 'Session'))} ({r.get('match_type', '')})"
+        sel_rid = st.selectbox("Select a Session to View, Edit, or Delete", _id_list, format_func=_fmt_row, key="manage_session_select")
+        sel_row = (_sorted_sessions[_sorted_sessions["id"] == sel_rid].iloc[0] if "id" in _sorted_sessions.columns else _sorted_sessions.loc[sel_rid]).to_dict()
+
+        with st.expander("Single-Session Full View (All 13 Ratings & Notes)", expanded=True):
+            v1, v2, v3, v4 = st.columns(4)
+            v1.metric("Date", str(sel_row.get("match_date", "-"))[:10])
+            v2.metric("Opponent", str(sel_row.get("opponent_name") or sel_row.get("opponent") or "-"))
+            v3.metric("Surface", str(sel_row.get("surface") or sel_row.get("court_surface") or "-"))
+            v4.metric("Opponent Grade", str(sel_row.get("opp_grade") or sel_row.get("opponent_grade") or "-"))
+            rated_items = {lbl: sel_row.get(col) for lbl, col in ALL_13_VARIABLE_MAP.items() if pd.notna(sel_row.get(col)) and float(sel_row.get(col)) > 0}
+            if rated_items:
+                st.write("**Trained Skill Ratings:** " + " | ".join(f"**{k}:** {v}" for k, v in rated_items.items()))
+            else:
+                st.caption("No skill ratings recorded on this row.")
+            st.write(f"**Ankle Weights:** {sel_row.get('ankle_weights', 'No')}  |  **Best:** {sel_row.get('best_skill', '-')}  |  **Weakest:** {sel_row.get('weakest_skill', '-')}")
+            st.write(f"**Main Problem:** {sel_row.get('main_problem', '-')}")
+            st.write(f"**What Worked:** {sel_row.get('what_did_good', '-')}")
+            st.write(f"**To Improve:** {sel_row.get('what_to_improve', '-')}")
+
+        ed_col, del_col = st.columns([3, 1])
+        with ed_col.expander("Edit This Session"):
+            with st.form(f"edit_session_form_{sel_rid}"):
+                e1, e2, e3 = st.columns(3)
+                ed_opp = e1.text_input("Opponent", value=str(sel_row.get("opponent_name") or sel_row.get("opponent") or ""))
+                ed_surf = e2.selectbox("Surface", ["Hard", "Clay", "Grass", "Wall / Concrete"], index=["Hard", "Clay", "Grass", "Wall / Concrete"].index(sel_row.get("surface") if sel_row.get("surface") in ["Hard", "Clay", "Grass", "Wall / Concrete"] else "Hard"))
+                ed_score = e3.text_input("Score / Duration", value=str(sel_row.get("scoreline") or sel_row.get("score") or ""))
+                e4, e5 = st.columns(2)
+                ed_fh = e4.number_input("Forehand (0=untrained)", 0.0, 10.0, float(sel_row.get("fh_rating") or 0.0), step=0.5)
+                ed_bh = e5.number_input("Backhand (0=untrained)", 0.0, 10.0, float(sel_row.get("bh_rating") or 0.0), step=0.5)
+                if st.form_submit_button("Save Edits to Row", use_container_width=True):
+                    try:
+                        upd = {
+                            "opponent_name": ed_opp.strip(),
+                            "court_surface": ed_surf,
+                            "scoreline": ed_score.strip(),
+                            "forehand_rating": None if ed_fh == 0 else ed_fh,
+                            "backhand_rating": None if ed_bh == 0 else ed_bh,
+                        }
+                        supabase.table("personal_matches").update(upd).eq("id", sel_rid).execute()
+                        st.cache_data.clear()
+                        st.success(f"Updated row #{sel_rid}!")
+                        st.rerun()
+                    except Exception as _ed_err:
+                        st.error(f"Edit failed: {_ed_err}")
+        with del_col:
+            if st.button(f"Delete Row #{sel_rid}", use_container_width=True):
+                try:
+                    supabase.table("personal_matches").delete().eq("id", sel_rid).execute()
+                    st.cache_data.clear()
+                    st.success(f"Deleted row #{sel_rid}!")
+                    st.rerun()
+                except Exception as _del_err:
+                    st.error(f"Delete failed: {_del_err}")
+
+        st.markdown("#### Clean Database View (Empty Legacy Columns Hidden)")
+        _hide_cols = {"user_id", "created_at", "updated_at", "Match Score", "Opponent Grade", "tactical_note", "encoded_note", "clean_note"}
+        _clean_view = _sorted_sessions[[c for c in _sorted_sessions.columns if c not in _hide_cols and _sorted_sessions[c].notna().any()]].copy()
+        st.dataframe(_clean_view.fillna("-"), use_container_width=True, hide_index=True)
+
+    st.markdown("---")
+    st.subheader("Step 1: Clear Old / Duplicate Data (Optional Reset)")
     st.caption(f"Currently storing **{len(df) + len(video_df)} total rows** in Supabase. Click below if you want to wipe all existing rows before importing your clean 22-game CSV.")
 
     col_del1, col_del2 = st.columns([2, 1])
@@ -1716,6 +1786,10 @@ with tab7:
             )
 
             h2h_df = scout_df[scout_df["Clean Opponent"] == selected_opp].sort_values(by="match_date", ascending=True).copy()
+            for _sc_c in h2h_df.columns:
+                if h2h_df[_sc_c].dtype == object:
+                    h2h_df[_sc_c] = h2h_df[_sc_c].fillna("-").replace({"nan": "-", "None": "-", "": "-"})
+            h2h_df = h2h_df.fillna("-")
             h2h_wins = len(h2h_df[h2h_df["Outcome"] == "Win"])
             h2h_losses = len(h2h_df[h2h_df["Outcome"] == "Loss"])
             decided = h2h_wins + h2h_losses
