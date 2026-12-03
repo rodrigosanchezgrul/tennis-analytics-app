@@ -1244,12 +1244,12 @@ with tab5:
         session_date = c1.date_input("Date", value=date.today())
         match_type = c2.selectbox(
             "Session Type",
-            ["Singles Match", "Doubles Match", "Practice Match", "Wall Session", "Drills / Coaching"]
+            ["Singles Match", "Doubles Match", "Practice Match", "Wall Session", "Drills / Coaching", "Serve Training"]
         )
         surface = c3.selectbox("Surface", ["Hard", "Clay", "Grass", "Wall / Concrete"])
 
         c4, c5, c6 = st.columns(3)
-        opponent = c4.text_input("Opponent / Focus (e.g., Wall, Carlos)", value="Wall" if match_type == "Wall Session" else "")
+        opponent = c4.text_input("Opponent / Focus (e.g., Wall, Carlos)", value="Wall" if match_type == "Wall Session" else ("Serve Basket" if match_type == "Serve Training" else ""))
         result = c5.selectbox("Result", ["Win", "Loss", "N/A (Training)"])
         score = c6.text_input("Score or Duration (e.g., 6-4 4-6 10-8 or 60 mins)")
 
@@ -1453,7 +1453,7 @@ with tab5:
             human_summary = f"[{opp_style} | {pressure}{aw_tag} | Weapon: {main_weapon} | Leak: {main_leak}] " + " // ".join(narrative_parts)
 
             encoded_note = f"[META:{json.dumps(meta_payload)}] {human_summary}".strip()
-            opp_clean = opponent.strip() if opponent.strip() else ("Wall" if match_type == "Wall Session" else "Practice")
+            opp_clean = opponent.strip() if opponent.strip() else ("Wall" if match_type == "Wall Session" else ("Serve Basket" if match_type == "Serve Training" else "Practice"))
 
             new_record = {
                 "first_serve_rating": first_serve,
@@ -1750,7 +1750,7 @@ with tab7:
 
     def normalize_opp_name(raw_name):
         s = str(raw_name).strip()
-        if not s or s.lower() in ["unknown", "wall", "practice", "nan", "none"]:
+        if not s or s.lower() in ["unknown", "wall", "serve basket", "serve training", "practice", "nan", "none"]:
             return None
         # Strip ALL accents so '?' never appears or breaks encoding
         no_acc = "".join(c for c in unicodedata.normalize("NFD", s) if unicodedata.category(c) != "Mn")
