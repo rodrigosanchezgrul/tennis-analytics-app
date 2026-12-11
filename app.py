@@ -527,28 +527,20 @@ st.markdown(
         background-attachment: fixed;
     }
 
-    /* Real Photorealistic Tennis Ball Watermark Accent (Top-Right) */
+    /* Photorealistic Embedded Tennis Ball (Top-Right, Non-Blocking) */
     .stApp::after {
         content: "";
         position: fixed;
-        top: 68px;
-        right: 36px;
-        width: 145px;
-        height: 145px;
-        background-image: url("https://upload.wikimedia.org/wikipedia/commons/thumb/4/41/Tennis_ball_3.png/480px-Tennis_ball_3.png");
+        top: 64px;
+        right: 34px;
+        width: 128px;
+        height: 128px;
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 240 240'%3E%3Cdefs%3E%3CradialGradient id='sphere' cx='34%25' cy='28%25' r='70%25'%3E%3Cstop offset='0%25' stop-color='%23f6ff82'/%3E%3Cstop offset='35%25' stop-color='%23d4e835'/%3E%3Cstop offset='75%25' stop-color='%23a2b819'/%3E%3Cstop offset='100%25' stop-color='%236c7d0c'/%3E%3C/radialGradient%3E%3Cfilter id='fuzz'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' seed='7'/%3E%3CfeColorMatrix type='matrix' values='1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 0.14 0'/%3E%3C/filter%3E%3CclipPath id='ballClip'%3E%3Ccircle cx='120' cy='120' r='104'/%3E%3C/clipPath%3E%3C/defs%3E%3Cg clip-path='url(%23ballClip)'%3E%3Ccircle cx='120' cy='120' r='104' fill='url(%23sphere)'/%3E%3Crect x='10' y='10' width='220' height='220' filter='url(%23fuzz)'/%3E%3Cpath d='M 48 28 C 94 78, 94 162, 48 212' fill='none' stroke='%235d6b0a' stroke-width='11' opacity='0.5'/%3E%3Cpath d='M 192 28 C 146 78, 146 162, 192 212' fill='none' stroke='%235d6b0a' stroke-width='11' opacity='0.5'/%3E%3Cpath d='M 48 28 C 94 78, 94 162, 48 212' fill='none' stroke='%23f8fafc' stroke-width='7' stroke-linecap='round'/%3E%3Cpath d='M 192 28 C 146 78, 146 162, 192 212' fill='none' stroke='%23f8fafc' stroke-width='7' stroke-linecap='round'/%3E%3Ccircle cx='120' cy='120' r='104' fill='none' stroke='%23ffffff' stroke-width='3' opacity='0.25'/%3E%3C/g%3E%3C/svg%3E");
         background-size: contain;
         background-repeat: no-repeat;
-        background-position: center;
-        opacity: 0.85;
-        filter: drop-shadow(0 12px 20px rgba(15, 23, 42, 0.16));
+        filter: drop-shadow(0 12px 18px rgba(15, 23, 42, 0.22));
         pointer-events: none;
-        z-index: 0;
-    }
-
-    /* Keep Main Content Above the Decorative Ball */
-    section[data-testid="stMain"] .block-container {
-        position: relative;
-        z-index: 1;
+        z-index: 2;
     }
 
     /* Frosted Semi-Transparent Top Bar */
