@@ -517,26 +517,64 @@ for _sc in ALL_13_VARIABLE_COLS:
 st.markdown(
     """
     <style>
-    /* Clean White Background with Single Realistic 3D Tennis Ball */
+    /* Light Slate-to-Ice Base Gradient + Top-Left Court & Top-Right Match Glows */
     .stApp {
-        background-color: #FFFFFF;
-        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1600 900' preserveAspectRatio='xMidYMid slice'%3E%3Cdefs%3E%3CradialGradient id='ballGrad1' cx='32%25' cy='28%25' r='72%25'%3E%3Cstop offset='0%25' stop-color='%23F4FF7A'/%3E%3Cstop offset='40%25' stop-color='%23D6E838'/%3E%3Cstop offset='82%25' stop-color='%23A6BA1C'/%3E%3Cstop offset='100%25' stop-color='%237D8F10'/%3E%3C/radialGradient%3E%3Cfilter id='ballShadow' x='-25%25' y='-25%25' width='160%25' height='160%25'%3E%3CfeDropShadow dx='8' dy='14' stdDeviation='10' flood-color='%230F172A' flood-opacity='0.22'/%3E%3C/filter%3E%3Cfilter id='feltNoise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' result='noise'/%3E%3CfeColorMatrix type='matrix' values='1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 0.08 0'/%3E%3C/filter%3E%3CclipPath id='clipBall1'%3E%3Ccircle cx='1385' cy='225' r='86'/%3E%3C/clipPath%3E%3C/defs%3E%3Crect width='1600' height='900' fill='%23FFFFFF'/%3E%3Cg filter='url(%23ballShadow)' opacity='0.9'%3E%3Cg clip-path='url(%23clipBall1)'%3E%3Ccircle cx='1385' cy='225' r='86' fill='url(%23ballGrad1)'/%3E%3Crect x='1295' y='135' width='180' height='180' filter='url(%23feltNoise)'/%3E%3Cpath d='M 1324 149 C 1362 191, 1362 259, 1324 301' fill='none' stroke='%23889912' stroke-width='9' opacity='0.45'/%3E%3Cpath d='M 1446 149 C 1408 191, 1408 259, 1446 301' fill='none' stroke='%23889912' stroke-width='9' opacity='0.45'/%3E%3Cpath d='M 1324 149 C 1362 191, 1362 259, 1324 301' fill='none' stroke='%23F8FAFC' stroke-width='5.8' stroke-linecap='round'/%3E%3Cpath d='M 1446 149 C 1408 191, 1408 259, 1446 301' fill='none' stroke='%23F8FAFC' stroke-width='5.8' stroke-linecap='round'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+        background-color: #f8fafc;
+        background-image:
+            radial-gradient(circle at 12% 10%, rgba(22, 163, 74, 0.08) 0%, rgba(22, 163, 74, 0) 36%),
+            radial-gradient(circle at 88% 14%, rgba(37, 99, 235, 0.08) 0%, rgba(37, 99, 235, 0) 38%),
+            linear-gradient(180deg, #f8fafc 0%, #eef2f6 100%);
         background-attachment: fixed;
-        background-size: cover;
+    }
+
+    /* Real Photorealistic Tennis Ball Watermark Accent (Top-Right) */
+    .stApp::after {
+        content: "";
+        position: fixed;
+        top: 68px;
+        right: 36px;
+        width: 145px;
+        height: 145px;
+        background-image: url("https://upload.wikimedia.org/wikipedia/commons/thumb/4/41/Tennis_ball_3.png/480px-Tennis_ball_3.png");
+        background-size: contain;
+        background-repeat: no-repeat;
         background-position: center;
+        opacity: 0.85;
+        filter: drop-shadow(0 12px 20px rgba(15, 23, 42, 0.16));
+        pointer-events: none;
+        z-index: 0;
     }
+
+    /* Keep Main Content Above the Decorative Ball */
+    section[data-testid="stMain"] .block-container {
+        position: relative;
+        z-index: 1;
+    }
+
+    /* Frosted Semi-Transparent Top Bar */
     header[data-testid="stHeader"] {
-        background: rgba(255, 255, 255, 0.85) !important;
+        background: rgba(248, 250, 252, 0.72) !important;
+        backdrop-filter: blur(12px);
+        -webkit-backdrop-filter: blur(12px);
+        border-bottom: 1px solid rgba(226, 232, 240, 0.7);
     }
-    /* Crisp White Cards so All Text & Charts Stay 100% Readable */
+
+    /* Sidebar Slate-to-Cool-Gray Gradient */
+    section[data-testid="stSidebar"] {
+        background: linear-gradient(180deg, #f1f5f9 0%, #e2e8f0 100%) !important;
+        border-right: 1px solid #cbd5e1;
+    }
+
+    /* Crisp Elevated Cards for Readability */
     div[data-testid="stForm"],
     div[data-testid="stExpander"],
     div[data-testid="stMetric"],
     div[data-testid="stDataFrame"] {
-        background-color: rgba(255, 255, 255, 0.94) !important;
-        border: 1px solid #E2E8F0 !important;
+        background-color: rgba(255, 255, 255, 0.88) !important;
+        backdrop-filter: blur(6px);
+        border: 1px solid rgba(226, 232, 240, 0.9) !important;
         border-radius: 12px !important;
-        box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04) !important;
+        box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04) !important;
     }
     div[data-testid="stMetric"] {
         padding: 12px 16px !important;
