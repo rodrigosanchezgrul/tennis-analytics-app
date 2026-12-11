@@ -517,49 +517,29 @@ for _sc in ALL_13_VARIABLE_COLS:
 st.markdown(
     """
     <style>
-    /* Deep Navy & Vector Tennis Court Fixed Background */
+    /* Clean White Background with Crisp Court & Realistic 3D Tennis Balls */
     .stApp {
-        background-color: #112240;
-        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1600 900' preserveAspectRatio='xMidYMid slice'%3E%3Crect width='1600' height='900' fill='%23112240'/%3E%3Cg opacity='0.34'%3E%3Crect x='90' y='210' width='1060' height='540' fill='%230D7370'/%3E%3Crect x='135' y='245' width='970' height='470' fill='%23095654' stroke='%23FFFFFF' stroke-width='4'/%3E%3Cline x1='135' y1='305' x2='1105' y2='305' stroke='%23FFFFFF' stroke-width='4'/%3E%3Cline x1='135' y1='655' x2='1105' y2='655' stroke='%23FFFFFF' stroke-width='4'/%3E%3Cline x1='355' y1='305' x2='355' y2='655' stroke='%23FFFFFF' stroke-width='4'/%3E%3Cline x1='885' y1='305' x2='885' y2='655' stroke='%23FFFFFF' stroke-width='4'/%3E%3Cline x1='355' y1='480' x2='885' y2='480' stroke='%23FFFFFF' stroke-width='4'/%3E%3Cline x1='135' y1='480' x2='152' y2='480' stroke='%23FFFFFF' stroke-width='4'/%3E%3Cline x1='1088' y1='480' x2='1105' y2='480' stroke='%23FFFFFF' stroke-width='4'/%3E%3Cline x1='620' y1='228' x2='620' y2='732' stroke='%23FFFFFF' stroke-width='6' stroke-dasharray='12,8'/%3E%3Ccircle cx='1385' cy='485' r='122' fill='%23081224' opacity='0.55'/%3E%3Ccircle cx='1372' cy='472' r='122' fill='%23D8E843'/%3E%3Cpath d='M 1295 378 A 135 135 0 0 1 1295 566' fill='none' stroke='%23FFFFFF' stroke-width='7'/%3E%3Cpath d='M 1449 378 A 135 135 0 0 0 1449 566' fill='none' stroke='%23FFFFFF' stroke-width='7'/%3E%3Cpath d='M 1278 415 A 95 95 0 0 1 1415 375' fill='none' stroke='%23FFFFFF' stroke-width='14' opacity='0.35' stroke-linecap='round'/%3E%3C/g%3E%3C/svg%3E");
+        background-color: #FFFFFF;
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1600 900' preserveAspectRatio='xMidYMid slice'%3E%3Cdefs%3E%3CradialGradient id='ballGrad1' cx='32%25' cy='28%25' r='72%25'%3E%3Cstop offset='0%25' stop-color='%23F4FF7A'/%3E%3Cstop offset='40%25' stop-color='%23D6E838'/%3E%3Cstop offset='82%25' stop-color='%23A6BA1C'/%3E%3Cstop offset='100%25' stop-color='%237D8F10'/%3E%3C/radialGradient%3E%3CradialGradient id='ballGrad2' cx='30%25' cy='26%25' r='74%25'%3E%3Cstop offset='0%25' stop-color='%23F7FF8F'/%3E%3Cstop offset='42%25' stop-color='%23D2E534'/%3E%3Cstop offset='84%25' stop-color='%239EB318'/%3E%3Cstop offset='100%25' stop-color='%2374850E'/%3E%3C/radialGradient%3E%3Cfilter id='ballShadow' x='-25%25' y='-25%25' width='160%25' height='160%25'%3E%3CfeDropShadow dx='8' dy='14' stdDeviation='10' flood-color='%230F172A' flood-opacity='0.22'/%3E%3C/filter%3E%3Cfilter id='feltNoise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' result='noise'/%3E%3CfeColorMatrix type='matrix' values='1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 0.08 0'/%3E%3C/filter%3E%3CclipPath id='clipBall1'%3E%3Ccircle cx='1355' cy='240' r='82'/%3E%3C/clipPath%3E%3CclipPath id='clipBall2'%3E%3Ccircle cx='1475' cy='385' r='64'/%3E%3C/clipPath%3E%3C/defs%3E%3Crect width='1600' height='900' fill='%23FFFFFF'/%3E%3Cg opacity='0.14'%3E%3Crect x='70' y='240' width='1020' height='510' rx='6' fill='%230D7370'/%3E%3Crect x='115' y='275' width='930' height='440' fill='%23095654' stroke='%23FFFFFF' stroke-width='4'/%3E%3Cline x1='115' y1='332' x2='1045' y2='332' stroke='%23FFFFFF' stroke-width='4'/%3E%3Cline x1='115' y1='658' x2='1045' y2='658' stroke='%23FFFFFF' stroke-width='4'/%3E%3Cline x1='325' y1='332' x2='325' y2='658' stroke='%23FFFFFF' stroke-width='4'/%3E%3Cline x1='835' y1='332' x2='835' y2='658' stroke='%23FFFFFF' stroke-width='4'/%3E%3Cline x1='325' y1='495' x2='835' y2='495' stroke='%23FFFFFF' stroke-width='4'/%3E%3Cline x1='580' y1='258' x2='580' y2='732' stroke='%23FFFFFF' stroke-width='5' stroke-dasharray='12,8'/%3E%3C/g%3E%3Cg filter='url(%23ballShadow)' opacity='0.88'%3E%3Cg clip-path='url(%23clipBall1)'%3E%3Ccircle cx='1355' cy='240' r='82' fill='url(%23ballGrad1)'/%3E%3Crect x='1270' y='155' width='170' height='170' filter='url(%23feltNoise)'/%3E%3Cpath d='M 1296 168 C 1332 208, 1332 272, 1296 312' fill='none' stroke='%23889912' stroke-width='8.5' opacity='0.45'/%3E%3Cpath d='M 1414 168 C 1378 208, 1378 272, 1414 312' fill='none' stroke='%23889912' stroke-width='8.5' opacity='0.45'/%3E%3Cpath d='M 1296 168 C 1332 208, 1332 272, 1296 312' fill='none' stroke='%23F8FAFC' stroke-width='5.5' stroke-linecap='round'/%3E%3Cpath d='M 1414 168 C 1378 208, 1378 272, 1414 312' fill='none' stroke='%23F8FAFC' stroke-width='5.5' stroke-linecap='round'/%3E%3C/g%3E%3Cg clip-path='url(%23clipBall2)'%3E%3Ccircle cx='1475' cy='385' r='64' fill='url(%23ballGrad2)'/%3E%3Crect x='1405' y='315' width='140' height='140' filter='url(%23feltNoise)'/%3E%3Cpath d='M 1424 332 C 1456 362, 1456 408, 1424 438' fill='none' stroke='%237D8F10' stroke-width='7' opacity='0.45'/%3E%3Cpath d='M 1526 332 C 1494 362, 1494 408, 1526 438' fill='none' stroke='%237D8F10' stroke-width='7' opacity='0.45'/%3E%3Cpath d='M 1424 332 C 1456 362, 1456 408, 1424 438' fill='none' stroke='%23F8FAFC' stroke-width='4.5' stroke-linecap='round'/%3E%3Cpath d='M 1526 332 C 1494 362, 1494 408, 1526 438' fill='none' stroke='%23F8FAFC' stroke-width='4.5' stroke-linecap='round'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
         background-attachment: fixed;
         background-size: cover;
         background-position: center;
-        color: #F1F5F9;
     }
     header[data-testid="stHeader"] {
-        background: rgba(17, 34, 64, 0.78) !important;
-        backdrop-filter: blur(8px);
+        background: rgba(255, 255, 255, 0.85) !important;
     }
-    /* Translucent Navy Glass Cards for Readability */
+    /* Crisp White Cards so All Text & Charts Stay 100% Readable */
     div[data-testid="stForm"],
     div[data-testid="stExpander"],
     div[data-testid="stMetric"],
     div[data-testid="stDataFrame"] {
-        background-color: rgba(13, 27, 52, 0.84) !important;
-        border: 1px solid rgba(13, 115, 112, 0.45) !important;
+        background-color: rgba(255, 255, 255, 0.94) !important;
+        border: 1px solid #E2E8F0 !important;
         border-radius: 12px !important;
-        backdrop-filter: blur(6px);
+        box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04) !important;
     }
     div[data-testid="stMetric"] {
         padding: 12px 16px !important;
-    }
-    /* Optic-Yellow Primary Buttons & Active Tab Underline */
-    .stButton > button,
-    div[data-testid="stFormSubmitButton"] > button {
-        background: linear-gradient(135deg, #0D7370 0%, #095654 100%) !important;
-        color: #FFFFFF !important;
-        border: 1px solid #D8E843 !important;
-        border-radius: 8px !important;
-        font-weight: 600 !important;
-    }
-    .stButton > button:hover,
-    div[data-testid="stFormSubmitButton"] > button:hover {
-        background: #D8E843 !important;
-        color: #112240 !important;
-    }
-    button[data-baseweb="tab"][aria-selected="true"] {
-        color: #D8E843 !important;
-        border-bottom-color: #D8E843 !important;
     }
     </style>
     """,
