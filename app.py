@@ -513,6 +513,60 @@ for _sc in ALL_13_VARIABLE_COLS:
     df[_sc] = pd.to_numeric(df[_sc], errors="coerce")
 
 
+# === COURTIQ_CUSTOM_BG_START ===
+st.markdown(
+    """
+    <style>
+    /* Deep Navy & Vector Tennis Court Fixed Background */
+    .stApp {
+        background-color: #112240;
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1600 900' preserveAspectRatio='xMidYMid slice'%3E%3Crect width='1600' height='900' fill='%23112240'/%3E%3Cg opacity='0.34'%3E%3Crect x='90' y='210' width='1060' height='540' fill='%230D7370'/%3E%3Crect x='135' y='245' width='970' height='470' fill='%23095654' stroke='%23FFFFFF' stroke-width='4'/%3E%3Cline x1='135' y1='305' x2='1105' y2='305' stroke='%23FFFFFF' stroke-width='4'/%3E%3Cline x1='135' y1='655' x2='1105' y2='655' stroke='%23FFFFFF' stroke-width='4'/%3E%3Cline x1='355' y1='305' x2='355' y2='655' stroke='%23FFFFFF' stroke-width='4'/%3E%3Cline x1='885' y1='305' x2='885' y2='655' stroke='%23FFFFFF' stroke-width='4'/%3E%3Cline x1='355' y1='480' x2='885' y2='480' stroke='%23FFFFFF' stroke-width='4'/%3E%3Cline x1='135' y1='480' x2='152' y2='480' stroke='%23FFFFFF' stroke-width='4'/%3E%3Cline x1='1088' y1='480' x2='1105' y2='480' stroke='%23FFFFFF' stroke-width='4'/%3E%3Cline x1='620' y1='228' x2='620' y2='732' stroke='%23FFFFFF' stroke-width='6' stroke-dasharray='12,8'/%3E%3Ccircle cx='1385' cy='485' r='122' fill='%23081224' opacity='0.55'/%3E%3Ccircle cx='1372' cy='472' r='122' fill='%23D8E843'/%3E%3Cpath d='M 1295 378 A 135 135 0 0 1 1295 566' fill='none' stroke='%23FFFFFF' stroke-width='7'/%3E%3Cpath d='M 1449 378 A 135 135 0 0 0 1449 566' fill='none' stroke='%23FFFFFF' stroke-width='7'/%3E%3Cpath d='M 1278 415 A 95 95 0 0 1 1415 375' fill='none' stroke='%23FFFFFF' stroke-width='14' opacity='0.35' stroke-linecap='round'/%3E%3C/g%3E%3C/svg%3E");
+        background-attachment: fixed;
+        background-size: cover;
+        background-position: center;
+        color: #F1F5F9;
+    }
+    header[data-testid="stHeader"] {
+        background: rgba(17, 34, 64, 0.78) !important;
+        backdrop-filter: blur(8px);
+    }
+    /* Translucent Navy Glass Cards for Readability */
+    div[data-testid="stForm"],
+    div[data-testid="stExpander"],
+    div[data-testid="stMetric"],
+    div[data-testid="stDataFrame"] {
+        background-color: rgba(13, 27, 52, 0.84) !important;
+        border: 1px solid rgba(13, 115, 112, 0.45) !important;
+        border-radius: 12px !important;
+        backdrop-filter: blur(6px);
+    }
+    div[data-testid="stMetric"] {
+        padding: 12px 16px !important;
+    }
+    /* Optic-Yellow Primary Buttons & Active Tab Underline */
+    .stButton > button,
+    div[data-testid="stFormSubmitButton"] > button {
+        background: linear-gradient(135deg, #0D7370 0%, #095654 100%) !important;
+        color: #FFFFFF !important;
+        border: 1px solid #D8E843 !important;
+        border-radius: 8px !important;
+        font-weight: 600 !important;
+    }
+    .stButton > button:hover,
+    div[data-testid="stFormSubmitButton"] > button:hover {
+        background: #D8E843 !important;
+        color: #112240 !important;
+    }
+    button[data-baseweb="tab"][aria-selected="true"] {
+        color: #D8E843 !important;
+        border-bottom-color: #D8E843 !important;
+    }
+    </style>
+    """,
+    unsafe_allow_html=True,
+)
+# === COURTIQ_CUSTOM_BG_END ===
+
 tab1, tab2, tab3, tab4, tab5, tab6, tab7 = st.tabs([
 
     "🕸️ Skill Radar & Scatter Lab",
