@@ -775,6 +775,183 @@ with tab1:
             st.plotly_chart(fig_all_skills, use_container_width=True)
 
 with tab2:
+# === COURTIQ_HEATMAP_CORR_START ===
+    if not df.empty and "match_date" in df.columns:
+        st.subheader("Weekly Court Consistency Heatmap")
+        st.caption("Every day you stepped on court across all weeks (Green = Played, Gray = Rest Day).")
+        _cal_dates = pd.to_datetime(df["match_date"], errors="coerce").dropna().dt.normalize()
+        if not _cal_dates.empty:
+            _min_d = _cal_dates.min()
+            _max_d = max(_cal_dates.max(), pd.Timestamp.today().normalize())
+            # Align to full Monday-Sunday weeks
+            _start_mon = _min_d - pd.Timedelta(days=_min_d.weekday())
+            _end_sun = _max_d + pd.Timedelta(days=(6 - _max_d.weekday()))
+            _all_days = pd.date_range(_start_mon, _end_sun, freq="D")
+            _day_counts = _cal_dates.value_counts()
+
+            _cal_df = pd.DataFrame({"date": _all_days})
+            _cal_df["sessions"] = _cal_df["date"].map(_day_counts).fillna(0).astype(int)
+            _cal_df["played"] = (_cal_df["sessions"] > 0).astype(int)
+            _cal_df["dow"] = _cal_df["date"].dt.weekday
+            _cal_df["week_start"] = (_cal_df["date"] - pd.to_timedelta(_cal_df["dow"], unit="D")).dt.strftime("%b %d")
+            _cal_df["week_idx"] = ((_cal_df["date"] - _start_mon).dt.days // 7)
+
+            _week_order = _cal_df.drop_duplicates("week_idx").sort_values("week_idx")["week_start"].tolist()
+            _dow_labels = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
+
+            _piv_z = _cal_df.pivot(index="dow", columns="week_idx", values="sessions").reindex(range(7)).fillna(0)
+            _piv_txt = _cal_df.pivot(index="dow", columns="week_idx", values="date").reindex(range(7))
+            _hover = []
+            for r_i in range(7):
+                row_h = []
+                for c_i in _piv_z.columns:
+                    dt_val = _piv_txt.loc[r_i, c_i]
+                    cnt = int(_piv_z.loc[r_i, c_i])
+                    dt_str = dt_val.strftime("%Y-%m-%d (%a)") if pd.notna(dt_val) else ""
+                    row_h.append(f"{dt_str}<br>{'Played (' + str(cnt) + ' session' + ('s' if cnt != 1 else '') + ')' if cnt > 0 else 'Rest Day'}")
+                _hover.append(row_h)
+
+            _total_days_played = int(_cal_df["played"].sum())
+            _weekly_days = _cal_df.groupby("week_idx")["played"].sum()
+            _active_weeks = int((_weekly_days > 0).sum())
+            _avg_per_wk = round(float(_weekly_days.mean()), 1) if len(_weekly_days) > 0 else 0.0
+            _best_wk = int(_weekly_days.max()) if len(_weekly_days) > 0 else 0
+
+            hc1, hc2, hc3, hc4 = st.columns(4)
+            hc1.metric("Total Days Played", f"{_total_days_played} days")
+            hc2.metric("Active Weeks", f"{_active_weeks} / {len(_weekly_days)}")
+            hc3.metric("Avg Days / Week", f"{_avg_per_wk}")
+            hc4.metric("Best Week", f"{_best_wk} days")
+
+            _hm_fig = go.Figure(data=go.Heatmap(
+                z=_piv_z.values,
+                x=_week_order,
+                y=_dow_labels,
+                text=_hover,
+                hoverinfo="text",
+                colorscale=[
+                    [0.0, "#e2e8f0"],
+                    [0.35, "#86efac"],
+                    [0.7, "#22c55e"],
+                    [1.0, "#15803d"],
+                ],
+                zmin=0,
+                zmax=max(2, int(_piv_z.values.max())),
+                xgap=4,
+                ygap=4,
+                showscale=False,
+            ))
+            _hm_fig.update_layout(
+                height=260,
+                margin=dict(l=10, r=10, t=15, b=30),
+                yaxis=dict(autorange="reversed", showgrid=False),
+                xaxis=dict(title="Week Starting", showgrid=False),
+                paper_bgcolor="rgba(0,0,0,0)",
+                plot_bgcolor="rgba(0,0,0,0)",
+            )
+            st.plotly_chart(_hm_fig, use_container_width=True)
+
+        st.markdown("---")
+        st.subheader("Skill-to-Win Correlation Matrix (What Makes You Win)")
+        _wl_df = df[df["Outcome"].isin(["Win", "Loss"])].copy() if "Outcome" in df.columns else pd.DataFrame()
+        if len(_wl_df) < 3:
+            st.info("Log at least 3 Win/Loss matches with skill ratings to unlock the Skill-to-Win Correlation Matrix.")
+        else:
+            _wl_df["Win (1=W, 0=L)"] = (_wl_df["Outcome"] == "Win").astype(float)
+            _corr_cols = ["Win (1=W, 0=L)"]
+            _rename_map = {}
+            for _lbl, _col in ALL_13_VARIABLE_MAP.items():
+                if _col in _wl_df.columns:
+                    _s = pd.to_numeric(_wl_df[_col], errors="coerce")
+                    if _s.notna().sum() >= 3 and _s.nunique(dropna=True) > 1:
+                        _wl_df[_lbl] = _s
+                        _corr_cols.append(_lbl)
+
+            if len(_corr_cols) < 2:
+                st.info("Rate your skills on at least 3 Win/Loss matches to compute correlations.")
+            else:
+                _corr_mat = _wl_df[_corr_cols].corr(method="pearson").round(2)
+                _win_corr = _corr_mat["Win (1=W, 0=L)"].drop("Win (1=W, 0=L)").dropna().sort_values(ascending=True)
+
+                c_left, c_right = st.columns([1, 1.35])
+                with c_left:
+                    st.markdown("**Top Win Drivers (Correlation with Winning)**")
+                    _bar_colors = ["#16a34a" if v >= 0 else "#dc2626" for v in _win_corr.values]
+                    _bar_fig = go.Figure(go.Bar(
+                        x=_win_corr.values,
+                        y=_win_corr.index,
+                        orientation="h",
+                        marker_color=_bar_colors,
+                        text=[f"{v:+.2f}" for v in _win_corr.values],
+                        textposition="outside",
+                    ))
+                    _bar_fig.update_layout(
+                        height=380,
+                        margin=dict(l=10, r=35, t=10, b=30),
+                        xaxis=dict(range=[-1.05, 1.05], title="Correlation (-1 = Loss Driver, +1 = Win Driver)", zeroline=True),
+                        paper_bgcolor="rgba(0,0,0,0)",
+                        plot_bgcolor="rgba(0,0,0,0)",
+                    )
+                    st.plotly_chart(_bar_fig, use_container_width=True)
+
+                with c_right:
+                    st.markdown("**Full Skill & Win Correlation Matrix**")
+                    _mat_fig = go.Figure(data=go.Heatmap(
+                        z=_corr_mat.values,
+                        x=_corr_mat.columns,
+                        y=_corr_mat.index,
+                        zmin=-1,
+                        zmax=1,
+                        colorscale="RdYlGn",
+                        text=_corr_mat.values,
+                        texttemplate="%{text:.2f}",
+                        textfont={"size": 10},
+                        hovertemplate="%{y} vs %{x}: %{z:.2f}<extra></extra>",
+                    ))
+                    _mat_fig.update_layout(
+                        height=380,
+                        margin=dict(l=10, r=10, t=10, b=10),
+                        yaxis=dict(autorange="reversed"),
+                        paper_bgcolor="rgba(0,0,0,0)",
+                        plot_bgcolor="rgba(0,0,0,0)",
+                    )
+                    st.plotly_chart(_mat_fig, use_container_width=True)
+
+        st.markdown("---")
+        st.subheader("Win Rate by My Play Style (Baseline vs. Net vs. Serve & Volley)")
+        _ps_col = "my_play_style" if "my_play_style" in df.columns else None
+        if _ps_col and not _wl_df.empty and _wl_df[_ps_col].notna().any():
+            _ps_sub = _wl_df[_wl_df[_ps_col].notna() & (_wl_df[_ps_col].astype(str).str.strip() != "")].copy()
+            if not _ps_sub.empty:
+                _ps_grp = _ps_sub.groupby(_ps_col).agg(
+                    Matches=("Outcome", "count"),
+                    Wins=("Outcome", lambda s: (s == "Win").sum()),
+                    Losses=("Outcome", lambda s: (s == "Loss").sum()),
+                ).reset_index()
+                _ps_grp["Win %"] = ((_ps_grp["Wins"] / _ps_grp["Matches"]) * 100).round(1)
+                _ps_grp = _ps_grp.sort_values("Win %", ascending=False)
+
+                _ps_fig = go.Figure(go.Bar(
+                    x=_ps_grp[_ps_col],
+                    y=_ps_grp["Win %"],
+                    text=[f"{r['Win %']}% ({r['Wins']}W-{r['Losses']}L)" for _, r in _ps_grp.iterrows()],
+                    textposition="outside",
+                    marker_color="#2563eb",
+                ))
+                _ps_fig.update_layout(
+                    height=300,
+                    margin=dict(l=10, r=10, t=25, b=30),
+                    yaxis=dict(range=[0, 115], title="Win Rate (%)"),
+                    paper_bgcolor="rgba(0,0,0,0)",
+                    plot_bgcolor="rgba(0,0,0,0)",
+                )
+                st.plotly_chart(_ps_fig, use_container_width=True)
+            else:
+                st.info("Log matches with 'How Did I Play? (My Play Style)' in Tab 5 to compare your Baseline, Net, and Serve & Volley win rates.")
+        else:
+            st.info("Log matches with 'How Did I Play? (My Play Style)' in Tab 5 to compare your Baseline, Net, and Serve & Volley win rates.")
+        st.markdown("---")
+# === COURTIQ_HEATMAP_CORR_END ===
     if df.empty:
         st.info("Log sessions first to see your training volume and loss diagnostics.")
     else:
@@ -1303,16 +1480,20 @@ with tab5:
 
         st.markdown("---")
         st.markdown("**Opponent Style & Your Pre-Match Conditioning**")
-        ctx1, ctx2, ctx3 = st.columns(3)
+        ctx1, ctx2, ctx3, ctx4 = st.columns(4)
         opp_style = ctx1.selectbox(
             "Opponent's Style (or Practice Drill Theme)",
             ["All-Court", "Aggressive Baseliner", "Counterpuncher / Pusher", "Big Server", "Net Rusher / S&V", "Lefty / Unorthodox", "Solo Wall / Footwork"]
         )
-        opp_grade = ctx2.selectbox(
+        my_play_style = ctx2.selectbox(
+            "How Did I Play? (My Play Style)",
+            ["Aggressive Baseliner", "Baseline Grinder / Consistent", "All-Court (Baseline + Net)", "Net Rusher / Approach", "Serve & Volley", "Counterpuncher / Defensive", "Drills / Solo Practice"]
+        )
+        opp_grade = ctx3.selectbox(
             "Opponent Grade (1-5)",
             ["N/A (Solo / Wall)", "1 - Beginner / Easy", "2 - Recreational", "3 - Club Competitive", "4 - Strong / Advanced", "5 - Tournament / Elite"]
         )
-        ankle_weights = ctx3.selectbox(
+        ankle_weights = ctx4.selectbox(
             "Did You Train with Ankle Weights?",
             ["No", "Yes - Light (0.5-1 kg)", "Yes - Heavy (1.5+ kg)"]
         )
@@ -1471,6 +1652,7 @@ with tab5:
                 "pressure_flow": pressure_flow,
                 "match_flow": pressure_flow,
                 "opp_grade": opp_grade,
+                "my_play_style": my_play_style,
                 "ankle_weights": ankle_weights,
                 "best_skill": best_skill,
                 "weakest_skill": weakest_skill,
