@@ -819,11 +819,39 @@ with tab2:
             _avg_per_wk = round(float(_weekly_days.mean()), 1) if len(_weekly_days) > 0 else 0.0
             _best_wk = int(_weekly_days.max()) if len(_weekly_days) > 0 else 0
 
-            hc1, hc2, hc3, hc4 = st.columns(4)
+            _cfg1, _cfg2, _ = st.columns([1, 1, 2])
+            _poss_hrs_day = _cfg1.number_input("Possible Court Hrs / Day", min_value=0.5, max_value=12.0, value=2.0, step=0.5, key="poss_hrs_day")
+            _def_sess_hrs = _cfg2.number_input("Default Hrs / Session (if unlogged)", min_value=0.5, max_value=6.0, value=1.5, step=0.25, key="def_sess_hrs")
+
+            def _extract_session_hours(row_s):
+                for _c in ["duration_hours", "duration_hrs", "hours", "duration_minutes", "duration_min", "duration"]:
+                    if _c in row_s.index and pd.notna(row_s[_c]):
+                        try:
+                            _v = float(row_s[_c])
+                            if _v > 0:
+                                return _v / 60.0 if ("min" in _c or _v > 10) else _v
+                        except Exception:
+                            pass
+                import re as _re
+                for _sc in ["scoreline", "score"]:
+                    if _sc in row_s.index and pd.notna(row_s[_sc]):
+                        _txt = str(row_s[_sc]).lower()
+                        _m_h = _re.search(r"(\d+(?:\.\d+)?)\s*(?:h|hr|hrs|hour|hours)\b", _txt)
+                        _m_m = _re.search(r"(\d+)\s*(?:m|min|mins|minute|minutes)\b", _txt)
+                        if _m_h or _m_m:
+                            return (float(_m_h.group(1)) if _m_h else 0.0) + (float(_m_m.group(1)) / 60.0 if _m_m else 0.0)
+                return float(_def_sess_hrs)
+
+            _actual_hours = round(float(df.apply(_extract_session_hours, axis=1).sum()), 1)
+            _possible_hours = round(_possible_days * float(_poss_hrs_day), 1)
+            _hrs_pct = round((_actual_hours / _possible_hours) * 100, 1) if _possible_hours > 0 else 0.0
+
+            hc1, hc2, hc3, hc4, hc5 = st.columns(5)
             hc1.metric("Days Played / Possible", f"{_total_days_played} / {_possible_days} ({_play_pct}%)")
-            hc2.metric("Active Weeks", f"{_active_weeks} / {len(_weekly_days)}")
-            hc3.metric("Avg Days / Week", f"{_avg_per_wk}")
-            hc4.metric("Best Week", f"{_best_wk} days")
+            hc2.metric("Hours on Court / Possible", f"{_actual_hours:.1f} / {_possible_hours:.1f}h ({_hrs_pct}%)")
+            hc3.metric("Active Weeks", f"{_active_weeks} / {len(_weekly_days)}")
+            hc4.metric("Avg Days / Week", f"{_avg_per_wk}")
+            hc5.metric("Best Week", f"{_best_wk} days")
 
             _hm_fig = go.Figure(data=go.Heatmap(
                 z=_piv_z.values,
