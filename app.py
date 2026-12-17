@@ -812,13 +812,15 @@ with tab2:
                 _hover.append(row_h)
 
             _total_days_played = int(_cal_df["played"].sum())
+            _possible_days = int((_max_d - _min_d).days) + 1
+            _play_pct = round((_total_days_played / _possible_days) * 100, 1) if _possible_days > 0 else 0.0
             _weekly_days = _cal_df.groupby("week_idx")["played"].sum()
             _active_weeks = int((_weekly_days > 0).sum())
             _avg_per_wk = round(float(_weekly_days.mean()), 1) if len(_weekly_days) > 0 else 0.0
             _best_wk = int(_weekly_days.max()) if len(_weekly_days) > 0 else 0
 
             hc1, hc2, hc3, hc4 = st.columns(4)
-            hc1.metric("Total Days Played", f"{_total_days_played} days")
+            hc1.metric("Days Played / Possible", f"{_total_days_played} / {_possible_days} ({_play_pct}%)")
             hc2.metric("Active Weeks", f"{_active_weeks} / {len(_weekly_days)}")
             hc3.metric("Avg Days / Week", f"{_avg_per_wk}")
             hc4.metric("Best Week", f"{_best_wk} days")
