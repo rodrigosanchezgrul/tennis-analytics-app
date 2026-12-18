@@ -555,6 +555,12 @@ st.markdown(
     div[data-testid="stMetric"] {
         padding: 12px 16px !important;
     }
+    div[data-testid="stMetricValue"] {
+        font-size: 1.6rem !important;
+        white-space: normal !important;
+        overflow: visible !important;
+        text-overflow: clip !important;
+    }
     </style>
     """,
     unsafe_allow_html=True,
@@ -846,12 +852,14 @@ with tab2:
             _possible_hours = round(_possible_days * float(_poss_hrs_day), 1)
             _hrs_pct = round((_actual_hours / _possible_hours) * 100, 1) if _possible_hours > 0 else 0.0
 
-            hc1, hc2, hc3, hc4, hc5 = st.columns(5)
-            hc1.metric("Days Played / Possible", f"{_total_days_played} / {_possible_days} ({_play_pct}%)")
-            hc2.metric("Hours on Court / Possible", f"{_actual_hours:.1f} / {_possible_hours:.1f}h ({_hrs_pct}%)")
-            hc3.metric("Active Weeks", f"{_active_weeks} / {len(_weekly_days)}")
-            hc4.metric("Avg Days / Week", f"{_avg_per_wk}")
-            hc5.metric("Best Week", f"{_best_wk} days")
+            hr1, hr2 = st.columns(2)
+            hr1.metric("Days Played / Possible", f"{_total_days_played} / {_possible_days} days ({_play_pct}%)")
+            hr2.metric("Hours on Court / Possible", f"{_actual_hours:.1f} / {_possible_hours:.1f}h ({_hrs_pct}%)")
+
+            hc1, hc2, hc3 = st.columns(3)
+            hc1.metric("Active Weeks", f"{_active_weeks} / {len(_weekly_days)}")
+            hc2.metric("Avg Days / Week", f"{_avg_per_wk}")
+            hc3.metric("Best Week", f"{_best_wk} days")
 
             _hm_fig = go.Figure(data=go.Heatmap(
                 z=_piv_z.values,
