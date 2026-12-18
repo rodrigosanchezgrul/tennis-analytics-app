@@ -2223,6 +2223,79 @@ with tab7:
                         st.markdown(f"- **Opponent Style (`{_opp_style_val}`):** {_style_tips[_opp_style_val]}")
                     else:
                         st.markdown("- Log their **Opponent's Style** in Tab 5 to unlock style-specific tactical counter-play.")
+
+                # === COURTIQ_AI_COACH_START ===
+                st.markdown("---")
+                st.markdown("**AI Tennis Coach (Reads Your Voice Notes & Full Match History)**")
+                if st.button(f"Generate AI Game Plan vs {selected_opp}", key=f"ai_gp_{selected_opp}", type="primary"):
+                    _api_key = st.secrets.get("GEMINI_API_KEY", "")
+                    if not _api_key:
+                        st.warning('Add `GEMINI_API_KEY = "your_key"` in Streamlit Cloud -> Settings -> Secrets to enable the AI Coach.')
+                    else:
+                        with st.spinner(f"Analyzing your matches and voice notes against {selected_opp}..."):
+                            import requests as _req
+                            # Build a rich dossier of every match + voice note against this opponent
+                            _note_cols = [
+                                c for c in h2h_df.columns
+                                if any(k in c.lower() for k in ["voice", "transcript", "note", "comment", "summary", "what_did_good", "what_to_improve", "main_problem", "tactic", "reflection"])
+                            ]
+                            _match_lines = []
+                            for _idx, _r in h2h_df.iterrows():
+                                _dt = str(_r.get("match_date", "-"))
+                                _out = str(_r.get("Outcome", "-"))
+                                _sc = str(_r.get("scoreline", _r.get("score", "-")))
+                                _ps = str(_r.get("my_play_style", "-"))
+                                _os = str(_r.get("opp_style", _r.get("opponent_style", "-")))
+                                _skills_str = ", ".join(
+                                    f"{_lbl}:{_r[_col]}"
+                                    for _lbl, _col in ALL_13_VARIABLE_MAP.items()
+                                    if _col in _r.index and str(_r[_col]) not in ["-", "", "nan", "None", "0", "0.0"]
+                                )
+                                _notes_str = " | ".join(
+                                    f"{nc}: {_r[nc]}"
+                                    for nc in _note_cols
+                                    if nc in _r.index and str(_r[nc]).strip() not in ["-", "", "nan", "None"]
+                                )
+                                _match_lines.append(
+                                    f"- Date: {_dt} | Result: {_out} | Score: {_sc} | My Style: {_ps} | Opp Style: {_os} | Skills: [{_skills_str}] | Notes & Voice Notes: [{_notes_str}]"
+                                )
+
+                            _dossier = "\n".join(_match_lines)
+                            _drivers_txt = ", ".join(f"{lbl} (+{r:.2f})" for lbl, r in _global_drivers[:5]) if _global_drivers else "Not enough data yet"
+
+                            _prompt = (
+                                f"You are an elite ATP/WTA tactical tennis coach. Analyze my full match history against {selected_opp} "
+                                f"and build a concrete, high-impact game plan to beat them next time.\n\n"
+                                f"My overall strongest win-driver skills across all opponents: {_drivers_txt}\n\n"
+                                f"My match records and voice notes against {selected_opp}:\n{_dossier}\n\n"
+                                "Pay SPECIAL attention to the details I mentioned in my voice notes and match notes. "
+                                "Structure your response into:\n"
+                                "1. **What Your Voice Notes Reveal** (patterns, mental triggers, or opponent habits you noticed)\n"
+                                "2. **Primary Game Plan (Patterns to Repeat)** (exact serve/return/rally targets)\n"
+                                "3. **Adjustments & Untested Tactics** (what to stop doing and what new weapon/style to try)\n"
+                                "4. **3-Bullet Pre-Match Cue Card** (short cues I can read 2 minutes before stepping on court)"
+                            )
+
+                            try:
+                                _url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key={_api_key}"
+                                _resp = _req.post(
+                                    _url,
+                                    json={"contents": [{"parts": [{"text": _prompt}]}]},
+                                    timeout=45,
+                                )
+                                if _resp.status_code == 200:
+                                    _data = _resp.json()
+                                    _ai_text = _data["candidates"][0]["content"]["parts"][0]["text"]
+                                    st.session_state[f"ai_plan_text_{selected_opp}"] = _ai_text
+                                else:
+                                    st.error(f"Gemini API error ({_resp.status_code}): {_resp.text[:300]}")
+                            except Exception as _e:
+                                st.error(f"Could not reach Gemini API: {_e}")
+
+                if f"ai_plan_text_{selected_opp}" in st.session_state:
+                    st.markdown(st.session_state[f"ai_plan_text_{selected_opp}"])
+                # === COURTIQ_AI_COACH_END ===
+
             # === COURTIQ_GAMEPLAN_END ===
             h2h_wins = len(h2h_df[h2h_df["Outcome"] == "Win"])
             h2h_losses = len(h2h_df[h2h_df["Outcome"] == "Loss"])
