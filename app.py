@@ -2050,6 +2050,158 @@ with tab7:
                 if h2h_df[_sc_c].dtype == object:
                     h2h_df[_sc_c] = h2h_df[_sc_c].fillna("-").replace({"nan": "-", "None": "-", "": "-"})
             h2h_df = h2h_df.fillna("-")
+            # === COURTIQ_GAMEPLAN_START ===
+            with st.expander(f"Next-Match Tactical Game Plan: How to Beat {selected_opp}", expanded=True):
+                _wins_h2h = h2h_df[h2h_df["Outcome"] == "Win"] if "Outcome" in h2h_df.columns else pd.DataFrame()
+                _loss_h2h = h2h_df[h2h_df["Outcome"] == "Loss"] if "Outcome" in h2h_df.columns else pd.DataFrame()
+
+                # Compute skill averages against this opponent
+                _skill_stats = []
+                _untested_skills = []
+                for _lbl, _col in ALL_13_VARIABLE_MAP.items():
+                    if _col in h2h_df.columns:
+                        _all_s = pd.to_numeric(h2h_df[_col], errors="coerce").dropna()
+                        _all_s = _all_s[_all_s > 0]
+                        if _all_s.empty:
+                            _untested_skills.append(_lbl)
+                        else:
+                            _w_s = pd.to_numeric(_wins_h2h[_col], errors="coerce").dropna() if not _wins_h2h.empty else pd.Series(dtype=float)
+                            _l_s = pd.to_numeric(_loss_h2h[_col], errors="coerce").dropna() if not _loss_h2h.empty else pd.Series(dtype=float)
+                            _w_s = _w_s[_w_s > 0]
+                            _l_s = _l_s[_l_s > 0]
+                            _w_avg = float(_w_s.mean()) if not _w_s.empty else None
+                            _l_avg = float(_l_s.mean()) if not _l_s.empty else None
+                            _gap = (_w_avg - _l_avg) if (_w_avg is not None and _l_avg is not None) else None
+                            _skill_stats.append({
+                                "skill": _lbl,
+                                "avg": float(_all_s.mean()),
+                                "w_avg": _w_avg,
+                                "l_avg": _l_avg,
+                                "gap": _gap,
+                            })
+
+                # Overall win-driver skills (from full df) to spot high-value untested weapons
+                _global_drivers = []
+                if "Outcome" in df.columns:
+                    _g_wl = df[df["Outcome"].isin(["Win", "Loss"])].copy()
+                    if len(_g_wl) >= 3:
+                        _g_wl["_w_bin"] = (_g_wl["Outcome"] == "Win").astype(float)
+                        for _lbl, _col in ALL_13_VARIABLE_MAP.items():
+                            if _col in _g_wl.columns:
+                                _gs = pd.to_numeric(_g_wl[_col], errors="coerce")
+                                if _gs.notna().sum() >= 3 and _gs.nunique(dropna=True) > 1:
+                                    _r = _gs.corr(_g_wl["_w_bin"])
+                                    if pd.notna(_r) and _r >= 0.30:
+                                        _global_drivers.append((_lbl, round(float(_r), 2)))
+                        _global_drivers.sort(key=lambda x: x[1], reverse=True)
+
+                gp1, gp2 = st.columns(2)
+                with gp1:
+                    st.markdown("**1. Keep Doing This (What Works)**")
+                    _worked_bullets = []
+                    # Skills with highest positive gap in wins vs losses, or top avg in wins
+                    _gap_skills = [x for x in _skill_stats if x["gap"] is not None and x["gap"] >= 0.5]
+                    _gap_skills.sort(key=lambda x: x["gap"], reverse=True)
+                    if _gap_skills:
+                        _top_g = _gap_skills[:3]
+                        _worked_bullets.append(
+                            "Your biggest difference-makers against them: " + ", ".join(
+                                f"**{x['skill']}** ({x['w_avg']:.1f} in wins vs {x['l_avg']:.1f} in losses)" for x in _top_g
+                            ) + "."
+                        )
+                    elif _skill_stats:
+                        _top_s = sorted(_skill_stats, key=lambda x: x["avg"], reverse=True)[:3]
+                        _worked_bullets.append(
+                            "Your strongest rated weapons vs them so far: " + ", ".join(
+                                f"**{x['skill']}** ({x['avg']:.1f}/10)" for x in _top_s
+                            ) + "."
+                        )
+
+                    # Winning play styles
+                    if "my_play_style" in h2h_df.columns and not _wins_h2h.empty:
+                        _w_styles = [s for s in _wins_h2h["my_play_style"].dropna().astype(str).tolist() if s not in ["-", "", "Drills / Solo Practice"]]
+                        if _w_styles:
+                            _best_st = pd.Series(_w_styles).value_counts().index[0]
+                            _worked_bullets.append(f"Play style that beat them: **{_best_st}**.")
+
+                    # Past "What Worked" notes
+                    if "what_did_good" in h2h_df.columns:
+                        _good_notes = [n for n in h2h_df["what_did_good"].dropna().astype(str).tolist() if n not in ["-", "", "None"]]
+                        if _good_notes:
+                            _worked_bullets.append(f'Last note on what worked: *"{_good_notes[-1]}"*')
+
+                    if _worked_bullets:
+                        for _b in _worked_bullets:
+                            st.markdown(f"- {_b}")
+                    else:
+                        st.caption("Log more rated matches against this opponent to build winning patterns.")
+
+                    st.markdown("**2. Fix / Avoid This (What Hurt You)**")
+                    _hurt_bullets = []
+                    if _skill_stats:
+                        _low_s = sorted(_skill_stats, key=lambda x: (x["l_avg"] if x["l_avg"] is not None else x["avg"]))[:2]
+                        _hurt_bullets.append(
+                            "Vulnerable areas to tighten up: " + ", ".join(
+                                f"**{x['skill']}** ({(x['l_avg'] if x['l_avg'] is not None else x['avg']):.1f}/10)" for x in _low_s
+                            ) + "."
+                        )
+                    if "main_problem" in h2h_df.columns:
+                        _probs = [p for p in h2h_df["main_problem"].dropna().astype(str).tolist() if p not in ["-", "", "None"]]
+                        if _probs:
+                            _top_p = pd.Series(_probs).value_counts().index[0]
+                            _hurt_bullets.append(f"Most frequent issue vs them: **{_top_p}**.")
+                    if "what_to_improve" in h2h_df.columns:
+                        _imp = [x for x in h2h_df["what_to_improve"].dropna().astype(str).tolist() if x not in ["-", "", "None"]]
+                        if _imp:
+                            _hurt_bullets.append(f'Your own reminder from last time: *"{_imp[-1]}"*')
+                    for _b in _hurt_bullets:
+                        st.markdown(f"- {_b}")
+
+                with gp2:
+                    st.markdown("**3. Try Next Time (Untested Weapons)**")
+                    _all_match_styles = [
+                        "Aggressive Baseliner",
+                        "Baseline Grinder / Consistent",
+                        "All-Court (Baseline + Net)",
+                        "Net Rusher / Approach",
+                        "Serve & Volley",
+                        "Counterpuncher / Defensive",
+                    ]
+                    _used_styles = set()
+                    if "my_play_style" in h2h_df.columns:
+                        _used_styles = {str(s) for s in h2h_df["my_play_style"].dropna().tolist() if str(s) not in ["-", ""]}
+                    _untested_styles = [s for s in _all_match_styles if s not in _used_styles]
+                    if _untested_styles:
+                        st.markdown(f"- **Play styles you haven't tried against {selected_opp}:** " + ", ".join(f"`{s}`" for s in _untested_styles[:3]) + ".")
+
+                    _high_val_untested = [f"**{lbl}** (overall win corr +{r:.2f})" for lbl, r in _global_drivers if lbl in _untested_skills]
+                    if _high_val_untested:
+                        st.markdown("- **High-win skills you haven't used vs them yet:** " + ", ".join(_high_val_untested[:3]) + ".")
+                    elif _untested_skills:
+                        st.markdown("- **Unlogged / under-used skills vs them:** " + ", ".join(f"**{s}**" for s in _untested_skills[:4]) + ".")
+
+                    st.markdown("**4. Tactical Counter-Play (Based on Their Style)**")
+                    _opp_style_val = None
+                    for _oc in ["opp_style", "opponent_style"]:
+                        if _oc in h2h_df.columns:
+                            _vals = [str(v) for v in h2h_df[_oc].dropna().tolist() if str(v) not in ["-", "", "None"]]
+                            if _vals:
+                                _opp_style_val = pd.Series(_vals).value_counts().index[0]
+                                break
+
+                    _style_tips = {
+                        "Aggressive Baseliner": "Absorb pace with deep middle balls to take away angles, mix in low slices to disrupt their strike zone, and attack their second serve early.",
+                        "Counterpuncher / Pusher": "Don't overhit from behind the baseline—pull them forward with dropshots/short slices, finish at the net, and construct points with high-margin depth first.",
+                        "Big Server": "Block returns deep down the middle to neutralize the 1st-ball attack, step in on 2nd serves, and make them play long rallies on your service games.",
+                        "Net Rusher / S&V": "Keep returns low at their shoelaces, force them to hit difficult first volleys, and mix in early topspin lobs so they can't crowd the net.",
+                        "Lefty / Unorthodox": "Expect the ad-court slice serve out wide—cheat slightly left on return, and work their backhand with heavy crosscourt forehands.",
+                        "All-Court": "Dictate first with depth to pin them behind the baseline so they can't transition forward, and test their weaker wing under pressure.",
+                    }
+                    if _opp_style_val and _opp_style_val in _style_tips:
+                        st.markdown(f"- **Opponent Style (`{_opp_style_val}`):** {_style_tips[_opp_style_val]}")
+                    else:
+                        st.markdown("- Log their **Opponent's Style** in Tab 5 to unlock style-specific tactical counter-play.")
+            # === COURTIQ_GAMEPLAN_END ===
             h2h_wins = len(h2h_df[h2h_df["Outcome"] == "Win"])
             h2h_losses = len(h2h_df[h2h_df["Outcome"] == "Loss"])
             decided = h2h_wins + h2h_losses
