@@ -894,12 +894,15 @@ with tab2:
         with st.expander("How to Read This Matrix (Color & Score Guide)", expanded=False):
             st.markdown(
                 """
-                Every square shows the **connection score (`-1.00` to `+1.00`)** between the label on the **left** and the label on the **bottom**:
-                - **Green (`+0.30` to `+1.00`) — Moves Together:** In the **Win** row, higher ratings on this skill strongly increase your odds of winning. Between two skills (e.g., Forehand vs. Backhand), it means they tend to click on the same days.
-                - **Yellow (`-0.29` to `+0.29`) — Weak / No Clear Link:** This skill doesn't strongly separate your wins from your losses yet.
-                - **Red (`-0.30` to `-1.00`) — Moves Opposite:** In the **Win** row, higher ratings showed up more often in losses (usually from a small sample size, or a shot you tend to force when trailing).
+                **1. To see what helps you win — match any Skill with the `Win (1=W, 0=L)` row (or column):**
+                - **Dark Green (`+1.00`) — Strongly Helps You Win:** Every time you rated this skill high, you won; when you rated it low, you lost.
+                - **Yellow (`0.00`) — Doesn't Really Care / No Effect:** This skill doesn't decide the match. You win and lose regardless of whether you played it well or poorly.
+                - **Dark Red (`-1.00`) — Opposite Pattern (Not "Doesn't Care"):** Higher ratings on this skill showed up more often in losses. This usually happens because of a small sample size, because you only notice/use that shot when trailing a tough opponent, or because it pulls you out of your winning game plan.
+                - **Left Bar Chart (`Top Win Drivers`):** Pulls out just the `Win` row and ranks it from best to worst so you don't even have to scan the grid.
+
+                **2. Matching one Skill with another Skill (all other squares):**
+                - These squares have nothing to do with winning or losing — they just tell you which skills rise and fall together. If two skills are dark green (e.g., Forehand vs. Backhand), it means **when one feels good, the other usually feels good too**.
                 - **Diagonal (`1.00`):** Every skill compared to itself — you can ignore this line.
-                - **Left Bar Chart:** Just the top **Win** row sorted from your biggest win-driver down to your biggest friction point.
                 """
             )
         _wl_df = df[df["Outcome"].isin(["Win", "Loss"])].copy() if "Outcome" in df.columns else pd.DataFrame()
