@@ -883,6 +883,17 @@ with tab2:
 
         st.markdown("---")
         st.subheader("Skill-to-Win Correlation Matrix (What Makes You Win)")
+        with st.expander("How to Read This Matrix (Color & Score Guide)", expanded=False):
+            st.markdown(
+                """
+                Every square shows the **connection score (`-1.00` to `+1.00`)** between the label on the **left** and the label on the **bottom**:
+                - **Green (`+0.30` to `+1.00`) — Moves Together:** In the **Win** row, higher ratings on this skill strongly increase your odds of winning. Between two skills (e.g., Forehand vs. Backhand), it means they tend to click on the same days.
+                - **Yellow (`-0.29` to `+0.29`) — Weak / No Clear Link:** This skill doesn't strongly separate your wins from your losses yet.
+                - **Red (`-0.30` to `-1.00`) — Moves Opposite:** In the **Win** row, higher ratings showed up more often in losses (usually from a small sample size, or a shot you tend to force when trailing).
+                - **Diagonal (`1.00`):** Every skill compared to itself — you can ignore this line.
+                - **Left Bar Chart:** Just the top **Win** row sorted from your biggest win-driver down to your biggest friction point.
+                """
+            )
         _wl_df = df[df["Outcome"].isin(["Win", "Loss"])].copy() if "Outcome" in df.columns else pd.DataFrame()
         if len(_wl_df) < 3:
             st.info("Log at least 3 Win/Loss matches with skill ratings to unlock the Skill-to-Win Correlation Matrix.")
